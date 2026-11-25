@@ -32,9 +32,9 @@ class ALU {
     while (this.states.length > 0) {
       count++;
       this.popState();
-      if (count % 10000 === 0) {
-	console.log(this.numSoFar, this.states.length)
-      }
+	//      if (count % 10000 === 0) {
+	// console.log(this.numSoFar, this.states.length)
+	//      }
 
       const done = this.iterateState();
       if (done && exitCondition(this)) return;
