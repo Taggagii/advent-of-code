@@ -8,12 +8,7 @@ input.forEach((value) => {
   counts[value] = {count: (counts[value]?.count ?? 0) + 1, value};
 });
 
-console.log(input)
-console.log(counts)
-
 console.log(Object.values(counts)
   .sort((a, b) => a.count - b.count)
   .slice(0, 3).map((a) => Number(a.value))
-  .reduce((cur, acc) => cur * acc), 1)
-
-
+  .reduce((cur, acc) => cur * acc), 1);
