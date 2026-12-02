@@ -100,5 +100,5 @@ class ALU {
   }
 }
 
-module.exports = ALU;
+export default ALU;
 

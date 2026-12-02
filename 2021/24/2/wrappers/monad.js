@@ -1,4 +1,4 @@
-const ALU = require("../alu.js");
+import ALU from "../alu.js";
 
 const monad = (lines) => {
   const alu = new ALU(lines);
@@ -6,5 +6,5 @@ const monad = (lines) => {
   console.log(alu.numSoFar)
 }
 
-module.exports = monad;
+export default monad;
 

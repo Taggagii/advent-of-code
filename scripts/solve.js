@@ -1,14 +1,14 @@
-const { execFileSync } = require("node:child_process");
-const { readdirSync } = require("node:fs");
-const { join, resolve } = require("node:path");
-const { performance } = require("node:perf_hooks");
+import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { performance } from "node:perf_hooks";
 
 const SOLUTION_FILE_NAME = "solution.js";
 
 const [year, day, pattern] = process.argv.slice(2);
 const inputPattern = new RegExp(pattern.toString());
 
-const dayDirectory = resolve(__dirname, "..", year, day);
+const dayDirectory = resolve(import.meta.dirname, "..", year, day);
 const inputDirectory = join(dayDirectory, "inputs");
 
 const inputFiles = readdirSync(inputDirectory);

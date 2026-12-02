@@ -1,6 +1,0 @@
-{
-  "type": "module",
-  "scripts": {
-    "solve": "npm --prefix .. run solve --"
-  }
-}

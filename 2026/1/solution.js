@@ -1,8 +1,8 @@
-import inputUtil from "../../utils/input.cjs";
+import { readInput } from "../../utils/input.js";
 import { partOne } from "./partOne.js";
 import { partTwo } from "./partTwo.js";
 
-const input = inputUtil.readInput(import.meta.url).split('\n');
+const input = readInput(import.meta.dirname).split('\n');
 
 const counts = {};
 

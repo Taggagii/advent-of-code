@@ -1,8 +1,8 @@
-import inputUtil from "../../utils/input.cjs";
+import { readInput } from "../../utils/input.js";
 import { partOne } from "./partOne.js";
 import { partTwo } from "./partTwo.js";
 
-const pattern = inputUtil.readInput(import.meta.url).trim().split('');
+const pattern = readInput(import.meta.dirname).trim().split('');
 
 const mapping = {
   'r': 0,

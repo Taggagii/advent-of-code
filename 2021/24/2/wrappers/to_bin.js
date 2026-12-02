@@ -1,7 +1,7 @@
-const fs = require("node:fs");
-const ALU = require("../alu.js");
+import { readFileSync } from "node:fs";
+import ALU from "../alu.js";
 
-const lines = fs.readFileSync(`${__dirname}/../inputs/test-to_bin.txt`, 'utf8').split('\n')
+const lines = readFileSync(new URL("../inputs/test-to_bin.txt", import.meta.url), 'utf8').split('\n')
 
 const toBin = (numbers) => {
   const alu = new ALU(numbers);
@@ -13,5 +13,5 @@ const toBin = (numbers) => {
   return {alu}
 }
 
-module.exports = toBin;
+export default toBin;
 

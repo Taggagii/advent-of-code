@@ -1,20 +1,3 @@
-// const input = `svr: aaa bbb
-// aaa: fft
-// fft: ccc
-// bbb: tty
-// tty: ccc
-// ccc: ddd eee
-// ddd: hub
-// hub: fff
-// eee: dac
-// dac: fff
-// fff: ggg hhh
-// ggg: out
-// hhh: out`;
-
-const { readInput } = require("../../utils/input.cjs");
-const input = readInput(__filename);
-
 const graphNodeTemplate = (childrenValues, parentValues) => ({
 	children: childrenValues ?? [],
 	parents: parentValues ?? [],
@@ -120,45 +103,35 @@ const populateUniquePathsFrom = (graph, from, reverse) => {
 	}
 }
 
-const start = performance.now()
-const graph = input.trim().split('\n').reduce((graph, node) => {
+export const partTwo = (lines) => {
+	const start = performance.now();
+	const graph = lines.reduce((graph, node) => {
 		const [name, childrenString] = node.split(':');
 		const children = childrenString.trim().split(' ');
 
 		return {
-				...graph,
-				[name]: graphNodeTemplate(children, []),
+			...graph,
+			[name]: graphNodeTemplate(children, []),
 		};
-}, {});
+	}, {});
 
-addParents(graph);
-// console.log('starting graph')
-// printGraph(graph)
+	addParents(graph);
 
-populateRelated(graph, 'svr');
-filterNotRelated(graph, 'svr');
-// console.log('touched by the server')
-// printGraph(graph)
+	populateRelated(graph, 'svr');
+	filterNotRelated(graph, 'svr');
 
-populateRelated(graph, 'fft', true);
-populateRelated(graph, 'fft');
-filterNotRelated(graph, 'fft')
-// console.log('touched by fft')
-// printGraph(graph)
+	populateRelated(graph, 'fft', true);
+	populateRelated(graph, 'fft');
+	filterNotRelated(graph, 'fft');
 
+	populateRelated(graph, 'dac', true);
+	populateRelated(graph, 'dac');
+	filterNotRelated(graph, 'dac');
 
-populateRelated(graph, 'dac', true);
-populateRelated(graph, 'dac');
-filterNotRelated(graph, 'dac')
-// console.log('touched by dac')
-// printGraph(graph)
+	populateUniquePathsFrom(graph, 'out', true);
+	const end = performance.now();
 
-
-populateUniquePathsFrom(graph, 'out', true);
-// console.log(graph)
-const end = performance.now()
-
-console.log(graph['svr'].uniquePaths)
-console.log(end - start)
-
+	console.log(graph['svr'].uniquePaths);
+	console.log(end - start);
+};
 

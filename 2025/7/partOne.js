@@ -1,5 +1,3 @@
-const { readInput } = require("../../utils/input.cjs");
-
 const findYThatSplits = (startX, startY, rows) => {
 	for (let y = startY; y < rows.length; ++y) {
 		if (rows[y][startX] === '^') {
@@ -62,21 +60,7 @@ const numberOfSplits = (graph) => {
 	return Object.keys(graph).length - 1;
 }
 
-const input = readInput(__filename);
-// console.log(input)
-
-// parse into a graph
-const rows = input.split('\n').map((row) => row.split(''))
-
-
-const graph = buildGraph(rows);
-
-console.log(numberOfSplits(graph))
-
-
-
-
-
-
-
-
+export const partOne = (rows) => {
+	const graph = buildGraph(rows);
+	console.log(numberOfSplits(graph))
+};

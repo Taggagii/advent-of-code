@@ -1,5 +1,3 @@
-const { readInput } = require("../../utils/input.cjs");
-
 const findYThatSplits = (startX, startY, rows) => {
 	for (let y = startY; y < rows.length; ++y) {
 		if (rows[y][startX] === '^') {
@@ -204,47 +202,15 @@ const printGraph = (graph, source) => {
 	console.log(board.map((row) => row.join(' ')).join('\n'))
 }
 
-const input = readInput(__filename);
-// console.log(input)
+export const partTwo = (rows) => {
+	const start = performance.now();
+	const { source, graph } = buildGraph(rows);
 
-// parse into a graph
-const start = performance.now()
-const rows = input.split('\n').map((row) => row.split(''))
+	printGraph(graph, source, rows);
+	addParentsToGraph(graph);
+	populateNumberOfUniquePaths(graph);
 
-const { source, graph } = buildGraph(rows);
-// console.log('graph build')
-
-printGraph(graph, source, rows)
-
-// console.log(source);
-// Object.keys(graph).forEach((node) => console.log(node, graph[node]))
-// console.log("-----------")
-//
-//
-addParentsToGraph(graph);
-// Object.keys(graph).forEach((node) => console.log(graph[node].parents));
-
-// console.log(graph)
-
-populateNumberOfUniquePaths(graph);
-
-// console.log('after unique counting')
-// Object.keys(graph).forEach((node) => {
-// 	console.log(node, graph[node].uniquePaths, Boolean(graph[node].left), Boolean(graph[node].right))
-// })
-//
-const end = performance.now()
-console.log(`Timelines: ${graph[source].uniquePaths - 1}`);
-console.log(`Took: ${end - start}ms`)
-
-
-
-
-
-
-
-
-
-
-
-
+	const end = performance.now();
+	console.log(`Timelines: ${graph[source].uniquePaths - 1}`);
+	console.log(`Took: ${end - start}ms`);
+};

@@ -1,5 +1,3 @@
-const { readInput } = require("../../utils/input.cjs");
-
 const findS = (values) => {
 	return values.reduce((coords, line, lineIndex) => {
 		const index = line.findIndex((value) => value === 'S');
@@ -191,12 +189,7 @@ const parseInput = (s, values) => {
 	console.log(`The largest distance was ${greatestDistance}`);
 }
 
-const input = readInput(__filename);
-
-const inputValues = input.trim().split('\n').map((line) => line.trim().split(''));
-
-const s = findS(inputValues);
-
-const parsedInput = parseInput(s, inputValues);
-
-
+export const partOne = (values) => {
+	const s = findS(values);
+	parseInput(s, values.map((row) => row.slice()));
+};

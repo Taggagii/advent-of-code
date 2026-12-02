@@ -1,5 +1,3 @@
-const { readInput } = require("../../utils/input.cjs");
-
 const findS = (values) => {
 	return values.reduce((coords, line, lineIndex) => {
 		const index = line.findIndex((value) => value === 'S');
@@ -245,48 +243,34 @@ const extendWalls = (input) => {
 	return input;
 }
 
-const input = readInput(__filename);
+export const partTwo = (originalValues) => {
+	const values = originalValues.map((row) => row.slice());
+	const s = findS(values);
+	const parsedInput = parseInput(s, values);
 
-const values = input.trim().split('\n').map((line) => line.trim().split(''));
-const originalValues = input.trim().split('\n').map((line) => line.trim().split(''));
-
-const s = findS(values);
-
-const parsedInput = parseInput(s, values);
-
-for (let i = 0; i < parsedInput.length; ++i) {
-	for (let ii = 0; ii < parsedInput[i].length; ++ii) {
-		if (parsedInput[i][ii] !== '$') {
-			parsedInput[i][ii] = '.'
-		} else {
-			parsedInput[i][ii] = originalValues[i][ii];
+	for (let i = 0; i < parsedInput.length; ++i) {
+		for (let ii = 0; ii < parsedInput[i].length; ++ii) {
+			if (parsedInput[i][ii] !== '$') {
+				parsedInput[i][ii] = '.'
+			} else {
+				parsedInput[i][ii] = originalValues[i][ii];
+			}
 		}
 	}
-}
 
-// console.log(parsedInput.map((l) => l.join('')).join('\n'))
+	extendWalls(parsedInput);
+	spreadTheInfection([0, 0], parsedInput, 'O');
 
-extendWalls(parsedInput);
-spreadTheInfection([0, 0], parsedInput, 'O');
-
-// console.log(parsedInput.map((l) => l.join('')).join('\n'))
-
-let insideTiles = 0;
-for (let i = 0; i < parsedInput.length; ++i) {
-	for (let ii = 0; ii < parsedInput[i].length; ++ii) {
-		if (parsedInput[i][ii] === '.') {
-			// spreadTheInfection([ii, i], parsedInput, "I");
-			parsedInput[i][ii] = '\u001b[34mI\u001b[0m';
-			insideTiles += 1;
+	let insideTiles = 0;
+	for (let i = 0; i < parsedInput.length; ++i) {
+		for (let ii = 0; ii < parsedInput[i].length; ++ii) {
+			if (parsedInput[i][ii] === '.') {
+				parsedInput[i][ii] = '\u001b[34mI\u001b[0m';
+				insideTiles += 1;
+			}
 		}
 	}
-}
 
-console.log(parsedInput.map((l) => l.join('')).join('\n').replaceAll('$', 'i').replaceAll('O', 'O').replaceAll('.', '.'))
-console.log(`There are ${insideTiles} inside tiles`);
-
-
-
-
-
-
+	console.log(parsedInput.map((l) => l.join('')).join('\n').replaceAll('$', 'i').replaceAll('O', 'O').replaceAll('.', '.'))
+	console.log(`There are ${insideTiles} inside tiles`);
+};
