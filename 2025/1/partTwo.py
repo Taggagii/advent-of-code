@@ -51,7 +51,9 @@ def myModExplicit(c, m):
     return (c, ticked_zero)
 
 
-rotations = open('rotations.txt', 'r').readlines()
+from pathlib import Path
+
+rotations = (Path(__file__).parent / "inputs/input.txt").read_text().splitlines()
 
 # rotations = """L68
 # L30

@@ -1,7 +1,7 @@
 const fs = require("node:fs");
-const ALU = require("../ALU.js");
+const ALU = require("../alu.js");
 
-const lines = fs.readFileSync("programs/to_bin.txt", 'utf8').split('\n')
+const lines = fs.readFileSync(`${__dirname}/../inputs/test-to_bin.txt`, 'utf8').split('\n')
 
 const toBin = (numbers) => {
   const alu = new ALU(numbers);

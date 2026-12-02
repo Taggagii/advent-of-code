@@ -1,8 +1,8 @@
-import fs from "node:fs";
+import inputUtil from "../../utils/input.cjs";
 import { partOne } from "./partOne.js";
 import { partTwo } from "./partTwo.js";
 
-const pattern = fs.readFileSync('inputs/input.txt', 'utf-8').trim().split('');
+const pattern = inputUtil.readInput(import.meta.url).trim().split('');
 
 const mapping = {
   'r': 0,

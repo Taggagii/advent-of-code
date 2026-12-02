@@ -1,4 +1,4 @@
-const fs = require("node:fs");
+const { readInput } = require("../../utils/input.cjs");
 
 const findYThatSplits = (startX, startY, rows) => {
 	for (let y = startY; y < rows.length; ++y) {
@@ -204,8 +204,7 @@ const printGraph = (graph, source) => {
 	console.log(board.map((row) => row.join(' ')).join('\n'))
 }
 
-// const input = fs.readFileSync(`${__dirname}/othertree.txt`, 'utf8');
-const input = fs.readFileSync(`${__dirname}/realTree.txt`, 'utf8');
+const input = readInput(__filename);
 // console.log(input)
 
 // parse into a graph

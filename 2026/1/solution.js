@@ -1,8 +1,8 @@
-import fs from "node:fs";
+import inputUtil from "../../utils/input.cjs";
 import { partOne } from "./partOne.js";
 import { partTwo } from "./partTwo.js";
 
-const input = fs.readFileSync('inputs/input-1.txt', 'utf8').split('\n');
+const input = inputUtil.readInput(import.meta.url).split('\n');
 
 const counts = {};
 

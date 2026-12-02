@@ -1,4 +1,4 @@
-const fs = require('node:fs');
+const { readInput } = require("../../utils/input.cjs");
 
 const findS = (values) => {
 	return values.reduce((coords, line, lineIndex) => {
@@ -138,31 +138,26 @@ const parseInput = (s, values) => {
 	}
 
 	const applyOffset = (coordinate, offset) => [coordinate[0] + offset[0], coordinate[1] + offset[1]];
-
-	values[s[1]][s[0]] = '$';
+	 
+	values[s[1]][s[0]] = 0;
 
 	// console.log(s)
 	// console.log(values);
 
-	const queue = [unitOffsets[0]]
+	const queue = unitOffsets
 		.map((offset) => ({
 			coordinate: applyOffset(s, offset.offset),
 			direction: offset.direction,
 			distance: 1,
 		}))
-		.filter((coord) => insideDimensions(coord.coordinate))
+		.filter((coord) => insideDimensions(coord.coordinate));
 
 	let greatestDistance = 0;
 
 	while (queue.length) {
-		console.log()
 		const path = queue.shift();
 		const [x, y] = path.coordinate;
 		const pipe = values[y][x];
-		if (pipe === 'S') {
-			console.log('ayyyy');
-			continue;
-		}
 
 		const mutation = pipeDirectionMutator(path.direction, pipe);
 
@@ -182,8 +177,7 @@ const parseInput = (s, values) => {
 		const newCoordinate = applyOffset(path.coordinate, offset);
 		// console.log('The new coordinate is:', newCoordinate);
 
-		values[y][x] = '$';
-		console.log(values.map((l) => l.join('')).join('\n'));
+		values[y][x] = path.distance;
 		greatestDistance = Math.max(greatestDistance, path.distance);
 
 		path.distance += 1;
@@ -193,104 +187,16 @@ const parseInput = (s, values) => {
 		queue.push(path);
 	}
 
-	// console.log(values.map((l) => l.join('')).join('\n'));
-	// console.log(`The largest distance was ${greatestDistance}`);
-	return values;
+	console.log(values.map((l) => l.join('')).join('\n'));
+	console.log(`The largest distance was ${greatestDistance}`);
 }
 
-const spreadTheInfection = (startingPoint, input, infectionSymbol = 'O') => {
-	const stack = [startingPoint];
+const input = readInput(__filename);
 
-	const offsets = [
-		[1, 0],
-		[-1, 0],
-		[0, 1],
-		[0, -1],
-	];
+const inputValues = input.trim().split('\n').map((line) => line.trim().split(''));
 
-	while (stack.length) {
-		const [x, y] = stack.pop();
-		// console.log(x, y)
+const s = findS(inputValues);
 
-		if (!(x >= 0 && y >= 0 && y < input.length && y < input[0].length)) {
-			// console.log('out of range')
-			continue;
-		}
-
-		if (input[y][x] !== '.') {
-			// console.log('cant transmit')
-			continue;
-		}
-
-		input[y][x] = infectionSymbol;
-
-		offsets.forEach(([ox, oy]) => {
-			// console.log(`Calculating new coordinate: starting with ${x} ${y} adding ${ox} ${oy} ending with ${x + ox} ${y + oy}`)
-			stack.push([x + ox, y + oy]);
-		});
-	}
-
-}
-
-const extendWalls = (input) => {
-	const width = input[0].length;
-	input.push('.'.repeat(width).split(''));
-	input.unshift('.'.repeat(width).split(''));
-
-	for (let i = 0; i < input.length; ++i) {
-		input[i].push('.');
-		input[i].unshift('.');
-	}
-
-	return input;
-}
-
-// const input = fs.readFileSync('inputOne.txt', 'utf8');
-// const input = fs.readFileSync('inputTwo.txt', 'utf8');
-const input = fs.readFileSync('inputThree.txt', 'utf8');
-// const input = fs.readFileSync('inputFour.txt', 'utf8');
-// const input = fs.readFileSync('input.txt', 'utf8');
-
-const values = input.trim().split('\n').map((line) => line.trim().split(''));
-const originalValues = input.trim().split('\n').map((line) => line.trim().split(''));
-
-const s = findS(values);
-
-const parsedInput = parseInput(s, values);
-
-for (let i = 0; i < parsedInput.length; ++i) {
-	for (let ii = 0; ii < parsedInput[i].length; ++ii) {
-		if (parsedInput[i][ii] !== '$') {
-			parsedInput[i][ii] = '.'
-		} else {
-			parsedInput[i][ii] = originalValues[i][ii];
-		}
-	}
-}
-
-// console.log(parsedInput.map((l) => l.join('')).join('\n'))
-
-extendWalls(parsedInput);
-spreadTheInfection([0, 0], parsedInput, 'O');
-
-// console.log(parsedInput.map((l) => l.join('')).join('\n'))
-
-let insideTiles = 0;
-for (let i = 0; i < parsedInput.length; ++i) {
-	for (let ii = 0; ii < parsedInput[i].length; ++ii) {
-		if (parsedInput[i][ii] === '.') {
-			// spreadTheInfection([ii, i], parsedInput, "I");
-			parsedInput[i][ii] = '\u001b[34mI\u001b[0m';
-			insideTiles += 1;
-		}
-	}
-}
-
-console.log(parsedInput.map((l) => l.join('')).join('\n').replaceAll('$', 'i').replaceAll('O', 'O').replaceAll('.', '.'))
-console.log(`There are ${insideTiles} inside tiles`);
-
-
-
-
+const parsedInput = parseInput(s, inputValues);
 
 

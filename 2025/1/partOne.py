@@ -1,4 +1,6 @@
-rotations = open('rotations.txt', 'r').readlines()
+from pathlib import Path
+
+rotations = (Path(__file__).parent / "inputs/input.txt").read_text().splitlines()
 cleaned_rotations = [rotation.strip() for rotation in rotations]
  
 current_position = 50

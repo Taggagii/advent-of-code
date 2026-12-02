@@ -1,8 +1,6 @@
-const fs = require("node:fs");
-const ALU = require("../ALU.js");
+const ALU = require("../alu.js");
 
-const lines = fs.readFileSync("programs/monad.txt", 'utf8').split('\n')
-const monad = () => {
+const monad = (lines) => {
   const alu = new ALU(lines);
   alu.run((a) => a.vars.z === 0);
   console.log(alu.numSoFar)

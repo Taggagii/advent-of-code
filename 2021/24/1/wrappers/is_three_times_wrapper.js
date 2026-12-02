@@ -1,7 +1,7 @@
 const fs = require("node:fs");
-const ALU = require("../ALU.js");
+const ALU = require("../alu.js");
 
-const lines = fs.readFileSync("programs/is_three_times.txt", 'utf8').split('\n')
+const lines = fs.readFileSync(`${__dirname}/../inputs/test-is_three_times.txt`, 'utf8').split('\n')
 
 const isThreeTimesWrapper = (numbers) => {
   const alu = new ALU(numbers);
