@@ -211,6 +211,8 @@ export const partTwo = (rows) => {
 	populateNumberOfUniquePaths(graph);
 
 	const end = performance.now();
-	console.log(`Timelines: ${graph[source].uniquePaths - 1}`);
+	const answer = graph[source].uniquePaths - 1;
+	console.log(`Timelines: ${answer}`);
 	console.log(`Took: ${end - start}ms`);
+	return answer;
 };

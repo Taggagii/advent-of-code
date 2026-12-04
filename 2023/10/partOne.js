@@ -187,9 +187,10 @@ const parseInput = (s, values) => {
 
 	console.log(values.map((l) => l.join('')).join('\n'));
 	console.log(`The largest distance was ${greatestDistance}`);
+	return greatestDistance;
 }
 
 export const partOne = (values) => {
 	const s = findS(values);
-	parseInput(s, values.map((row) => row.slice()));
+	return parseInput(s, values.map((row) => row.slice()));
 };

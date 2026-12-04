@@ -6,5 +6,6 @@ export const partOne = (pattern, mapping) => {
   }, 0);
 
   console.log(summation)
+  return summation;
 };
 

@@ -75,4 +75,5 @@ export const partOne = (lines) => {
 	}
 
 	console.log(reverseGraph)
+	return reverseGraph['you']?.uniquePaths;
 };

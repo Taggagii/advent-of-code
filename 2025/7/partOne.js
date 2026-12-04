@@ -62,5 +62,7 @@ const numberOfSplits = (graph) => {
 
 export const partOne = (rows) => {
 	const graph = buildGraph(rows);
-	console.log(numberOfSplits(graph))
+	const answer = numberOfSplits(graph);
+	console.log(answer)
+	return answer;
 };

@@ -131,7 +131,9 @@ export const partTwo = (lines) => {
 	populateUniquePathsFrom(graph, 'out', true);
 	const end = performance.now();
 
-	console.log(graph['svr'].uniquePaths);
+	const answer = graph['svr'].uniquePaths;
+	console.log(answer);
 	console.log(end - start);
+	return answer;
 };
 

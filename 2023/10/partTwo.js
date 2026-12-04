@@ -273,4 +273,5 @@ export const partTwo = (originalValues) => {
 
 	console.log(parsedInput.map((l) => l.join('')).join('\n').replaceAll('$', 'i').replaceAll('O', 'O').replaceAll('.', '.'))
 	console.log(`There are ${insideTiles} inside tiles`);
+	return insideTiles;
 };

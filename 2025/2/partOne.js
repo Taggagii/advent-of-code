@@ -45,4 +45,5 @@ export const partOne = (ranges) => {
 	console.log(JSON.stringify(middleValues, null, 2));
 	console.log(runningSum);
 	console.log(middleValues.reduce((prev, cur) => prev + cur, 0));
+	return runningSum;
 };
