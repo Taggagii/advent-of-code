@@ -23,7 +23,6 @@ export const partTwo = (input, n, m) => {
             return
           }
 
-
           if (locations.has(pack(...corner3)) && locations.has(pack(...corner4))) {
             LOG && console.log(x, y, '->', bx, by)
             LOG && console.log({
