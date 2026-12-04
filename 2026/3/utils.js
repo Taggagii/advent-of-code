@@ -2,6 +2,10 @@ export const pack = (x, y) => {
   return (x << 16 | y);
 };
 
+export const unpack = (packed) => {
+  return [packed >> 16, (packed << 16) >> 16];
+}
+
 export const countBoxes = (input) => {
   let count = 0;
   const locations = new Set();
