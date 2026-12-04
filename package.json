@@ -2,6 +2,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "solve": "node scripts/solve.js"
+    "solve": "node scripts/solve.js",
+    "new-input": "node scripts/new-input.js",
+    "new-solution": "node scripts/new-solution.js"
   }
 }

@@ -1,18 +1,22 @@
-import { fork } from "node:child_process";
+import { fork, spawn } from "node:child_process";
 import { once } from "node:events";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, parse, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
+import { parseArgs } from "node:util";
 
 const SOLUTION_FILE_NAME = "solution.js";
 
-const [year, day, pattern, ...options] = process.argv.slice(2);
-const [flag, part] = options;
+const args = process.env.AOC_SOLVE_ARGS ? JSON.parse(process.env.AOC_SOLVE_ARGS) : process.argv.slice(2);
+const [year, day, pattern, ...options] = args;
+const { values: { part, watch } } = parseArgs({
+  args: options,
+  options: { part: { type: "string" }, watch: { type: "boolean" } },
+});
 
 if (year === undefined || day === undefined || pattern === undefined ||
-    (options.length !== 0 &&
-      (options.length !== 2 || flag !== "--part" || !["1", "2"].includes(part)))) {
-  console.error("Usage: npm run solve -- <year> <day> <input-regex> [--part 1|2]");
+    (part !== undefined && !["1", "2"].includes(part))) {
+  console.error("Usage: npm run solve -- <year> <day> <input-regex> [--part 1|2] [--watch]");
   process.exit(1);
 }
 
@@ -21,6 +25,22 @@ const partArgs = part === undefined ? [] : [part];
 
 const dayDirectory = resolve(import.meta.dirname, "..", year, day);
 const inputDirectory = join(dayDirectory, "inputs");
+
+if (watch) {
+  const watcher = spawn("nodemon", [
+    "--watch", dayDirectory,
+    "--watch", resolve(import.meta.dirname, "../utils"),
+    "--watch", import.meta.filename,
+    "--ext", "js,txt,json",
+    import.meta.filename,
+  ], {
+    stdio: "inherit",
+    // Keep the input regex out of nodemon's command line.
+    env: { ...process.env, AOC_SOLVE_ARGS: JSON.stringify(args.filter((arg, index) => index < 3 || arg !== "--watch")) },
+  });
+  const [code] = await once(watcher, "close");
+  process.exit(code ?? 1);
+}
 
 function readExpectedAnswers(filename) {
   const path = join(dayDirectory, "answers", `${parse(filename).name}.json`);
@@ -34,11 +54,11 @@ function readExpectedAnswers(filename) {
 
   if (!answers || typeof answers !== "object" || Array.isArray(answers) ||
       Object.entries(answers).some(([part, value]) =>
-        !["1", "2"].includes(part) || (typeof value !== "string" && !Number.isFinite(value)))) {
-    throw new Error(`Invalid answers in ${path}: expected part keys "1" or "2" with string or number values`);
+        !["1", "2"].includes(part) || (value !== null && typeof value !== "string" && !Number.isFinite(value)))) {
+    throw new Error(`Invalid answers in ${path}: expected part keys "1" or "2" with a string, number, or null`);
   }
 
-  return answers;
+  return Object.fromEntries(Object.entries(answers).filter(([, value]) => value !== null));
 }
 
 const inputFiles = readdirSync(inputDirectory);
