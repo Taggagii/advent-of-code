@@ -23,11 +23,6 @@ export const partTwo = (input, n, m) => {
             return
           }
 
-          const minY = Math.min(y, by, corner3[1], corner4[1])
-          const maxY = Math.max(y, by, corner3[1], corner4[1])
-          const minX = Math.min(x, bx, corner3[0], corner4[0])
-          const maxX = Math.max(x, bx, corner3[0], corner4[0])
-          const printer = input.slice(minY, maxY).map((thing) => thing.slice(minX, maxX))
 
           if (locations.has(pack(...corner3)) && locations.has(pack(...corner4))) {
             LOG && console.log(x, y, '->', bx, by)
@@ -39,7 +34,6 @@ export const partTwo = (input, n, m) => {
               corner3, 
               corner4
             })
-            LOG && console.log(printer.join('\n'))
             LOG && console.log('yes')
             count += 1;
           } else {
