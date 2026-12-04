@@ -1,8 +1,9 @@
-import { pack } from "./utils.js";
+import { countBoxes } from "./utils.js";
 
-export const partOne = (input) => {
-  console.log('testing', input)
-  console.log()
+export const partOne = (input, n, m) => {
+  console.log('testing', input, n, m)
+  const count = countBoxes(input, n, m);
 
-  return 1
+  console.log(count)
+  return count;
 };

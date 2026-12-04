@@ -9,4 +9,7 @@ const n = processed.length;
 const m = processed[0].length;
 
 
-runParts(() => partOne(processed, n, m), () => partTwo(processed, n, m));
+runParts(
+  () => partOne(processed, n, m),
+  () => partTwo(processed, n, m)
+);
