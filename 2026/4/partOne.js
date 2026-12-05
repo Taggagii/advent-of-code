@@ -1,4 +1,4 @@
-export const countInstructionsToRepair = (barcode) => {
+const countInstructionsToRepairOld = (barcode) => {
   let LOG = false
 
   for (let size = 1; size < barcode.length; ++size) {
@@ -34,8 +34,9 @@ export const countInstructionsToRepair = (barcode) => {
   return barcode.length
 };
 
-export const countInstructionsToRepairNew = (barcode) => {
-  const actual = countInstructionsToRepair(barcode); // todo : remove this
+const countInstructionsToRepairNew = (barcode) => {
+  // const actual = countInstructionsToRepair(barcode); // todo : remove this
+  const actual = 0;
   const LOG = false;
   LOG && console.log('----')
 
@@ -95,41 +96,6 @@ export const countInstructionsToRepairNew = (barcode) => {
 
   }
 
-
-
-
-
-  //
-  // let mods = [...letterMapping.keys()].map((letter) => {
-  //   LOG && console.log(letter, letterMapping.get(letter))
-  //
-  //   const indexes = letterMapping.get(letter);
-  //   let mod;
-  //   if (indexes.length === 1) {
-  //     mod = indexes[0];
-  //   } else {
-  //     mod = indexes[1] - indexes[0];
-  //   }
-  //
-  //   mod = Math.max(mod, 1)
-  //
-  //   LOG && console.log("mod and modded values:", mod, indexes.map((index) => index % mod))
-  //
-  //   return mod;
-  // });
-  //
-  //
-  // let prediction = 0;
-  //
-  // if (mods.length === 0) { // correct
-  //   prediction = 1;
-  // } else if (mods.length === 1) { 
-  //   prediction = 1;
-  // } else {
-  //   prediction = 0;
-  //   // prediction = Math.floor((mods[mods.length - 1] + mods[mods.length - 2]) / 2);
-  // }
-
   if (actual !== prediction) {
     LOG && console.log('='.repeat(process.stdout.columns))
     LOG && console.log("FAILURE: DOESN'T MATCH")
@@ -144,10 +110,11 @@ export const countInstructionsToRepairNew = (barcode) => {
 
 };
 
+export const countInstructionsToRepair = countInstructionsToRepairOld; // old is faster than the new one
 
 export const partOne = (input) => {
   const final = input.reduce((totalInstructions, barcode) => {
-    return totalInstructions + countInstructionsToRepairNew(barcode);
+    return totalInstructions + countInstructionsToRepair(barcode);
   }, 0);
 
     console.log(final);
