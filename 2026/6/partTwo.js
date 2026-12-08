@@ -122,7 +122,7 @@ export const partTwo = (input) => {
     previousKnownKnows = knownKnowns;
     if (overlap.length === 1) {
       knownKnowns += 1;
-      // console.log(d, '->', overlap[0][0])
+      console.log(d, '->', overlap[0][0])
       knowns[d] = overlap.map(([coord, count]) => coord.split(' ').map(Number));
     } else {
       // console.log(knowns)

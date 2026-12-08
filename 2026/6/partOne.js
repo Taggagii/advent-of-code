@@ -57,6 +57,7 @@ const bfsSortChildren = (graph) => {
     const sum = distances.reduce((acc, cur) => acc + (cur ?? 0), 0);
 
     if (smallestSum > sum && sum > 0) {
+      // console.log("new smallest sum", smallestSum, smallestIndex);
       smallestSum = sum;
       smallestIndex = i;
     }
