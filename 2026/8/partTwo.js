@@ -57,34 +57,29 @@ const analyze = (seed, desiredLength) => {
 
 }
 
+const letterAtIndex = (i, seed) => {
+  if (i < seed.length) {
+    // console.log(`${i} is from seed element ${i}`)
+    return seed[i];
+  }
+
+  const value = (1 + Math.sqrt(1 + 8 * (i - seed.length))) / 2
+  const N = Math.floor(value);
+  const delta = N - Math.floor((value - N) * N) - 1;
+
+  // console.log(`${i} is from ${N} window element ${delta}`)
+  return letterAtIndex(N + delta - 1, seed)
+}
+
 export const partTwo = (input) => {
-  // console.log(input)
+  console.log(input)
 
   let { seed, start, length } = input;
-  // start += 100000000000000;
+  start += 100000000000000;
 
-  const expanded = expandUntilSize(seed, 10000000);
+  const password = Array.from({ length }, (_, i) => letterAtIndex(start + i - 1, seed)).join('');
 
- 
-  let s = 10;
-  for (let i = 0; i < 10; ++i) {
-    const answer = expanded.slice(start + s - 1, start + s + length - 1);
-  //   console.log(answer)
-  //   s *= 10;
-  // }
+  console.log({ password });
 
-
-
-  // const n = 1000
-  // analyze('0', n)
-  // analyze('01', n)
-  // analyze('0123456789', n)
-  // analyze('01234567', n)
-  // console.log(expanded)
-  // console.log(seed)
-  // //
-  // const answer = expanded.slice(start - 1, start + length - 1);
-  // console.log({ answer });
-
-  // return answer;
+  return password
 };
