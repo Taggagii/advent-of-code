@@ -17,11 +17,6 @@ export const partTwo = (input) => {
 
   let { seed, start, length } = input;
   start += 100000000000000;
-  const s = performance.now();
-  expandUntilSize(seed, Math.sqrt(100000000000000));
-  const e = performance.now();
-
-  console.log(e - s);
 
   const password = Array.from({ length }, (_, i) => letterAtIndex(start + i - 1, seed)).join('');
 
