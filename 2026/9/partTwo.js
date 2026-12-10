@@ -266,6 +266,10 @@ const solveFromPath = (grid) => {
     if (x === start[0] && y === start[1] && length !== 0) {
       if (length === (n * m - countHash)) {
         LOGPATH && console.log("Found solution")
+        patches.keys().forEach((key) => {
+          const [x, y] = key.split(' ').map(Number);
+          grid[y][x] = patches.get(key);
+        });
         return grid;
       }
 
