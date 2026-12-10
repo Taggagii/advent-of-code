@@ -57,21 +57,21 @@ const parseGrid = (input) => {
 };
 
 const symbolFromData = (data) => {
-  const {up, down, left, right, obstruction, visited} = data
+  const {up, down, left, right, obstruction, visited} = data;
 
   if (obstruction) {
     return '#';
   }
 
   if (!visited) {
-    return '.'
+    return '.';
   }
 
   if (up) {
     if (left) {
-      return "J"
+      return "J";
     } else if (right) {
-      return "L"
+      return "L";
     } else if (down) { 
       return "|";
     }
@@ -79,9 +79,9 @@ const symbolFromData = (data) => {
 
   if (down) {
     if (left) {
-      return "7"
+      return "7";
     } else if (right) {
-      return "F"
+      return "F";
     }
   }
 
@@ -91,7 +91,7 @@ const symbolFromData = (data) => {
 
   // LOG && console.log(data)
   // throw new Error("shit")
-  return ' '
+  return ' ';
 }
 
 const gridToString = (grid) => {
@@ -154,7 +154,7 @@ const easySolveGrid = (grid) => {
             return;
           }
 
-          if (ox < 0 || ox >= n || oy < 0 || oy >=  n || grid[oy][ox].obstruction) {
+          if (ox < 0 || ox >= m || oy < 0 || oy >=  n || grid[oy][ox].obstruction) {
             LOG && console.log(x, y, `is blocked in the direciton: ${direction}`)
             grid[y][x][direction] = false;
             return
@@ -183,7 +183,7 @@ const easySolveGrid = (grid) => {
 
           discovered = true;
           grid[y][x].visited = true;
-          grid[y][x].obstruction = isNewObstruction(grid[y][x])
+          // grid[y][x].obstruction = isNewObstruction(grid[y][x])
 
           LOG && console.log('discovered', x, y, "is a", symbolFromData(grid[y][x]))
           LOG && console.log(gridToString(grid))
@@ -204,12 +204,25 @@ const easySolveGrid = (grid) => {
 }
 
 const solveFromPath = (gridOriginal) => {
+  let cloneTime = 0
+
   const LOGPATH = true;
   // the top left corner has to be solveable (unless it's obstructed which it's not for me) so i'll start there
   const start = [0, 0];
   const n = gridOriginal.length;
   const m = gridOriginal[0].length;
-  const gridsWeveSeen = new Set();
+  // const gridsWeveSeen = new Set();
+
+
+  let countHash = 0;
+  for (let ay = 0; ay < n; ay++) {
+    for (let ax = 0; ax < m; ++ax) {
+      if (gridOriginal[ay][ax].obstruction) {
+        countHash += 1
+      }
+    }
+  }
+
 
   // we can then follow the path, and do backtracking
   const stack = [
@@ -223,10 +236,12 @@ const solveFromPath = (gridOriginal) => {
 
   let failures = 0;
     // LOGPATH && console.log(stack.length)
+  const startTime = performance.now()
   while (stack.length > 0) {
   // for (let _ = 0; _ < 10; ++_) {
+    // console.log((performance.now() - startTime) / cloneTime)
     const { grid, length, currentLocation, directionWeCameFrom } = stack.pop();
-    const gridString = gridToString(grid);
+    // const gridString = gridToString(grid);
     // if (gridsWeveSeen.has(gridString)) {
     //   continue;
     // }
@@ -236,17 +251,18 @@ const solveFromPath = (gridOriginal) => {
     // LOGPATH && console.log()
 
     const [x, y] = currentLocation;
-    LOGPATH && console.log(x, y, length)
+    // LOGPATH && console.log(x, y, length)
 
     if (x === start[0] && y === start[1] && length !== 0) {
-      if (length === (n * m - 1)) {
+      if (length === (n * m - countHash)) {
         LOGPATH && console.log("Found solution")
+        console.log(cloneTime)
         return grid;
       }
 
-      LOGPATH && console.log("length was", length, "not", n * m - 1, 'diff:', (n * m - 1) - length)
-      // break
-      LOGPATH && console.log(gridString) ;
+      // LOGPATH && console.log("length was", length, "not", n * m - countHash, 'diff:', (n * m - countHash) - length)
+      // LOGPATH && console.log(gridString) ;
+      // gridsWeveSeen.add(gridString);
 
 //       let testString = `F-7#F7
 // L7|FJ|
@@ -276,7 +292,7 @@ const solveFromPath = (gridOriginal) => {
       // console.log(testString.map((v) => v.join('')).join('\n'))
 
 
-      LOGPATH && console.log()
+      // LOGPATH && console.log()
       // LOGPATH && console.log()
 
 
@@ -298,10 +314,10 @@ const solveFromPath = (gridOriginal) => {
       if (grid[y][x][direction]) { // can move in this direction
         // LOGPATH && console.log(grid[y][x])
         // LOGPATH && console.log("trying to go", direction)
-        const [dx, dy, opposite] = directionToDiff[direction];
+        const [dx, dy, directionOpposite] = directionToDiff[direction];
         const [ox, oy] = [x + dx, y + dy];
 
-        if (!grid?.[oy]?.[ox] || grid[oy][ox][opposite] === false) { // if out of grid or explictly not allowed then bad grid
+        if (!grid?.[oy]?.[ox] || grid[oy][ox][directionOpposite] === false) { // if out of grid or explictly not allowed then bad grid
           // console.log(gridToString(grid))
           // console.log()
           // console.log(`coming from ${x} ${y} going ${direction} to ${ox} ${oy} hits blockage`)
@@ -314,40 +330,61 @@ const solveFromPath = (gridOriginal) => {
         if (!grid[oy][ox].visited) { // if not hard set
           // LOGPATH && console.log(`${ox} ${oy} hasn't been `)
           for (let od = 0; od < directions.length; ++od) {
-            const otherDirection = directions[od];
-            if (otherDirection !== opposite) {
-              const newGrid = structuredClone(grid);
+            const direction2 = directions[od];
+            if (direction2 !== directionOpposite) {
+              const [dx2, dy2, opposite2] = directionToDiff[direction2];
+              const [ox2, oy2] = [ox + dx2, oy + dy2];
 
-              newGrid[oy][ox] = {
-                ...objectFromType(""),
-                visited: true,
-                [otherDirection]: true,
-                [opposite]: true,
-              };
+              if (grid?.[oy2]?.[ox2] && (grid[oy2][ox2][opposite2] === true || grid[oy2][ox2][opposite2] === undefined)) {
+              // console.log(`${x} ${y} went ${direction} to ${ox} ${oy} we've guessed direction ${direction2} which leads to ${ox2} ${oy2} which is a ${grid?.[oy2]?.[ox2] && symbolFromData(grid[oy2][ox2])} and has backdirection ${grid?.[oy2]?.[ox2] && grid[oy2][ox2][opposite2]}`)
+                // console.log("therefore it passes")
+                const s = performance.now()
+                let newGrid = structuredClone(grid);
+                const e = performance.now()
 
-              // LOGPATH && console.log(`At ${ox} ${oy} coming from ${x} ${y} the ${opposite} creating ${JSON.stringify(newGrid[oy][ox], null, 2)} in place of ${JSON.stringify(grid[oy][ox], null, 2)}`)
-              // LOGPATH && console.log("creating new one and going to it")
-              // LOGPATH && line("N")
-              // LOGPATH && console.log(gridToString(newGrid));
-              // LOGPATH && line("n")
+                cloneTime += e - s
 
-              stack.push({
-                grid: newGrid,
-                length: length + 1,
-                currentLocation: [ox, oy],
-                directionWeCameFrom: opposite
-              })
+                newGrid[oy][ox] = {
+                  ...objectFromType(""),
+                  visited: true,
+                  [direction2]: true,
+                  [directionOpposite]: true,
+                };
+
+                newGrid = easySolveGrid(newGrid);
+
+                // LOGPATH && console.log(`At ${ox} ${oy} coming from ${x} ${y} the ${opposite} creating ${JSON.stringify(newGrid[oy][ox], null, 2)} in place of ${JSON.stringify(grid[oy][ox], null, 2)}`)
+                // LOGPATH && console.log("creating new one and going to it")
+                // LOGPATH && line("N")
+                // LOGPATH && console.log(gridToString(newGrid));
+                // LOGPATH && line("n")
+
+                stack.push({
+                  grid: newGrid,
+                  length: length + 1,
+                  currentLocation: [ox, oy],
+                  directionWeCameFrom: directionOpposite
+                })
+
+              } else {
+                //
+                // console.log("BAD")
+                // console.log(`${x} ${y} went ${direction} to ${ox} ${oy} we've guessed direction ${direction2} which leads to ${ox2} ${oy2} which is a ${grid?.[oy2]?.[ox2] && symbolFromData(grid[oy2][ox2])} and has backdirection ${grid?.[oy2]?.[ox2] && grid[oy2][ox2][opposite2]}`)
+              }
+
             }
           }
           continue;
         } else { // is hard set
           // we just go there
           // LOGPATH && console.log("Just step over")
+          // gridsWeveSeen.add(grid);
+
           stack.push({
             grid,
             length: length + 1,
             currentLocation: [ox, oy],
-            directionWeCameFrom: opposite
+            directionWeCameFrom: directionOpposite
           });
         }
 
@@ -356,6 +393,7 @@ const solveFromPath = (gridOriginal) => {
     }
 
     if (badGrid) {
+      // gridsWeveSeen.add(gridString);
       // LOGPATH && console.log("bad grid")
       // LOGPATH && console.log(x, y)
       // LOGPATH && console.log(gridToString(grid))
@@ -376,11 +414,11 @@ export const partTwo = (input) => {
   // console.log(gridToString(grid))
   const n = grid.length;
   const m = grid[0].length;
-  // for (let y = 0; y < n; ++y) {
-  //   for (let x = 0; x < m; ++x) {
-  //     grid[y][x] = objectFromType(symbolFromData(grid[y][x]));
-  //   }
-  // }
+  for (let y = 0; y < n; ++y) {
+    for (let x = 0; x < m; ++x) {
+      grid[y][x] = objectFromType(symbolFromData(grid[y][x]));
+    }
+  }
 
   console.log(gridToString(grid))
 
