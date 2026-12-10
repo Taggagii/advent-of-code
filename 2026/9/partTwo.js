@@ -234,18 +234,13 @@ const solveFromPath = (grid) => {
     },
   ];
 
-  let timeGetting = 0
   const get = (x, y, patches) => {
-    const s = performance.now()
-    if (patches.has(`${x} ${y}`)) {
-      return patches.get(`${x} ${y}`)
+    const key = x + (y * m);
+    if (patches.has(key)) {
+      return patches.get(key)
     }
 
-    const item = grid?.[y]?.[x];
-    const e = performance.now()
-    timeGetting += e - s;
-
-    return item;
+    return grid?.[y]?.[x];
   }
 
   const startTime = performance.now()
@@ -254,22 +249,25 @@ const solveFromPath = (grid) => {
   let timeCycle = performance.now();
   while (stack.length > 0) {
     const { patches, length, currentLocation, directionWeCameFrom } = stack.pop();
-    const totalTime = (performance.now() - startTime)
-    const timeSinceLog = (performance.now() - timeCycle);
-    if (timeSinceLog > 1000) {  
-      console.log(`${Math.round((timeGetting / totalTime) * 100)}% of time on getting item`);
-      timeCycle = performance.now();
-    }
+    // const totalTime = (performance.now() - startTime)
+    // const timeSinceLog = (performance.now() - timeCycle);
+    // if (timeSinceLog > 1000) {  
+    //   console.log(`${Math.round((timeGetting / totalTime) * 100)}% of time on getting item`);
+    //   timeCycle = performance.now();
+    // }
 
     const [x, y] = currentLocation;
 
     if (x === start[0] && y === start[1] && length !== 0) {
       if (length === (n * m - countHash)) {
         LOGPATH && console.log("Found solution")
-        patches.keys().forEach((key) => {
-          const [x, y] = key.split(' ').map(Number);
-          grid[y][x] = patches.get(key);
-        });
+
+        for (let y = 0; y < n; ++y) {
+          for (let x = 0; x < m; ++x) {
+            grid[y][x] = get(x, y, patches);
+          }
+        }
+
         return grid;
       }
 
@@ -301,10 +299,9 @@ const solveFromPath = (grid) => {
               const [ox2, oy2] = [ox + dx2, oy + dy2];
 
               if ((get(ox2, oy2, patches) && (get(ox2, oy2, patches)[opposite2] === true || get(ox2, oy2, patches)[opposite2] === undefined))) {
-                const locationHash = `${ox} ${oy}`;
 
                 const newPatches = new Map(patches);
-                newPatches.set(`${ox} ${oy}`, {
+                newPatches.set(ox + (oy * m), {
                   ...objectFromType(""),
                   visited: true,
                   [direction2]: true,
