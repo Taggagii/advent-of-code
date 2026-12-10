@@ -230,7 +230,7 @@ const solveFromPath = (grid) => {
       patches: new Map(),
       length: 0,
       currentLocation: start,
-      directionWeCameFrom: "right",
+      directionWeCameFrom: null,
     },
   ];
 
@@ -301,14 +301,10 @@ const solveFromPath = (grid) => {
 
                 const newPatches = new Map(patches);
                 newPatches.set(`${ox} ${oy}`, {
-                  x: ox,
-                  y: oy,
-                  patch: {
-                    ...objectFromType(""),
-                    visited: true,
-                    [direction2]: true,
-                    [directionOpposite]: true,
-                  },
+                  ...objectFromType(""),
+                  visited: true,
+                  [direction2]: true,
+                  [directionOpposite]: true,
                 });
 
                 stack.push({
