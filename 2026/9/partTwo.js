@@ -1,4 +1,8 @@
 const LOG = false;
+const line = (character) => {
+  console.log(character.repeat(process.stdout.columns))
+}
+
 const typeToData = {
   "|": {up: true, down: true, base: 2},
   "-": {left: true, right: true, base: 3},
@@ -8,6 +12,7 @@ const typeToData = {
   "L": {up: true, right: true, base: 11},
   "#": {obstruction: true},
   ".": {visited: false, up: undefined, down: undefined, right: undefined, left: undefined},
+  "": {},
 };
 
 const objectFromType = (type) => {
@@ -85,13 +90,13 @@ const symbolFromData = (data) => {
   }
 
   // LOG && console.log(data)
-  throw new Error("shit")
-  // return ' '
+  // throw new Error("shit")
+  return ' '
 }
 
 const gridToString = (grid) => {
   return grid.map((row) => {
-    return row.map((data) => symbolFromData(data)).join(' ')
+    return row.map((data) => symbolFromData(data)).join('')
   }).join('\n')
 }
 
@@ -126,16 +131,13 @@ const cost = (x, y, grid) => {
   return output
 }
 
-export const partTwo = (input) => {
-  const grid = parseGrid(input);
-  console.log(input)
-
+const easySolveGrid = (grid) => {
   const n = grid.length;
   const m = grid[0].length;
 
   while (true) {
     let discovered = false
-    LOG && console.log("s".repeat(process.stdout.columns));
+    LOG && line("s")
     for (let y = 0; y < n; ++y) {
       for (let x = 0; x < m; ++x) {
         if (grid[y][x].visited) {
@@ -190,13 +192,201 @@ export const partTwo = (input) => {
 
       }
     }
-    LOG && console.log("e".repeat(process.stdout.columns));
+    LOG && line("e")
 
     if (!discovered) {
       LOG && console.log("didn't discover")
       break;
     }
   }
+
+  return grid;
+}
+
+const solveFromPath = (gridOriginal) => {
+  const LOGPATH = true;
+  // the top left corner has to be solveable (unless it's obstructed which it's not for me) so i'll start there
+  const start = [0, 0];
+  const n = gridOriginal.length;
+  const m = gridOriginal[0].length;
+  const gridsWeveSeen = new Set();
+
+  // we can then follow the path, and do backtracking
+  const stack = [
+    {
+      grid: structuredClone(gridOriginal),
+      length: 0,
+      currentLocation: start,
+      directionWeCameFrom: "right"
+    },
+  ];
+
+  let failures = 0;
+    // LOGPATH && console.log(stack.length)
+  while (stack.length > 0) {
+  // for (let _ = 0; _ < 10; ++_) {
+    const { grid, length, currentLocation, directionWeCameFrom } = stack.pop();
+    const gridString = gridToString(grid);
+    // if (gridsWeveSeen.has(gridString)) {
+    //   continue;
+    // }
+    //
+    // LOGPATH && console.log(currentLocation)
+    // LOGPATH && console.log(gridString);
+    // LOGPATH && console.log()
+
+    const [x, y] = currentLocation;
+    LOGPATH && console.log(x, y, length)
+
+    if (x === start[0] && y === start[1] && length !== 0) {
+      if (length === (n * m - 1)) {
+        LOGPATH && console.log("Found solution")
+        return grid;
+      }
+
+      LOGPATH && console.log("length was", length, "not", n * m - 1, 'diff:', (n * m - 1) - length)
+      // break
+      LOGPATH && console.log(gridString) ;
+
+//       let testString = `F-7#F7
+// L7|FJ|
+// FJLJFJ
+// L7F7L7
+// FJ|L7|
+// L-J#LJ`.trim().split('\n').map((v) => v.split(''));
+      // console.log()
+      // console.log(testString.map((v) => v.join('')).join('\n'))
+      // const toTest = gridString.trim().split('\n').map((v) => v.split(''));
+      //
+      // for (let ay = 0; ay < testString.length; ay++) {
+      //   for (let ax = 0; ax < testString[ay].length; ++ax) {
+      //     // console.log(ay, gridString[ay] === testString[ay])
+      //
+      //     if (testString[ay][ax] === '\n') continue;
+      //     if (toTest[ay][ax] === testString[ay][ax]) {
+      //       testString[ay][ax] = 1;
+      //     } else {
+      //       testString[ay][ax] = 0;
+      //     }
+      //
+      //   }
+      // }
+      //
+      // console.log("thing")
+      // console.log(testString.map((v) => v.join('')).join('\n'))
+
+
+      LOGPATH && console.log()
+      // LOGPATH && console.log()
+
+
+      // LOGPATH && console.log("Found a loop")
+      // LOGPATH && console.log("failures:", ++failures)
+      // gridsWeveSeen.add(gridString);
+      continue;
+    }
+
+    let badGrid = false;
+    // follow the path, knowing the direction we came from
+    const directions = Object.keys(directionToDiff);
+    for (let d = 0; d < directions.length; ++d) {
+      const direction = directions[d];
+      if (direction === directionWeCameFrom) { 
+        continue;
+      }
+
+      if (grid[y][x][direction]) { // can move in this direction
+        // LOGPATH && console.log(grid[y][x])
+        // LOGPATH && console.log("trying to go", direction)
+        const [dx, dy, opposite] = directionToDiff[direction];
+        const [ox, oy] = [x + dx, y + dy];
+
+        if (!grid?.[oy]?.[ox] || grid[oy][ox][opposite] === false) { // if out of grid or explictly not allowed then bad grid
+          // console.log(gridToString(grid))
+          // console.log()
+          // console.log(`coming from ${x} ${y} going ${direction} to ${ox} ${oy} hits blockage`)
+          // LOGPATH && console.log("Nothing at", ox, oy)
+          // LOGPATH && console.log(grid[oy])
+          badGrid = true;
+          break;
+        }
+
+        if (!grid[oy][ox].visited) { // if not hard set
+          // LOGPATH && console.log(`${ox} ${oy} hasn't been `)
+          for (let od = 0; od < directions.length; ++od) {
+            const otherDirection = directions[od];
+            if (otherDirection !== opposite) {
+              const newGrid = structuredClone(grid);
+
+              newGrid[oy][ox] = {
+                ...objectFromType(""),
+                visited: true,
+                [otherDirection]: true,
+                [opposite]: true,
+              };
+
+              // LOGPATH && console.log(`At ${ox} ${oy} coming from ${x} ${y} the ${opposite} creating ${JSON.stringify(newGrid[oy][ox], null, 2)} in place of ${JSON.stringify(grid[oy][ox], null, 2)}`)
+              // LOGPATH && console.log("creating new one and going to it")
+              // LOGPATH && line("N")
+              // LOGPATH && console.log(gridToString(newGrid));
+              // LOGPATH && line("n")
+
+              stack.push({
+                grid: newGrid,
+                length: length + 1,
+                currentLocation: [ox, oy],
+                directionWeCameFrom: opposite
+              })
+            }
+          }
+          continue;
+        } else { // is hard set
+          // we just go there
+          // LOGPATH && console.log("Just step over")
+          stack.push({
+            grid,
+            length: length + 1,
+            currentLocation: [ox, oy],
+            directionWeCameFrom: opposite
+          });
+        }
+
+        break;
+      }
+    }
+
+    if (badGrid) {
+      // LOGPATH && console.log("bad grid")
+      // LOGPATH && console.log(x, y)
+      // LOGPATH && console.log(gridToString(grid))
+      // LOGPATH && console.log("failures:", ++failures)
+      continue;
+    }
+  }
+
+  return gridOriginal; // todo : update this
+} 
+
+export const partTwo = (input) => {
+  let grid = parseGrid(input);
+  console.log(input)
+
+  grid = easySolveGrid(grid);
+  console.log("tesitng tghing")
+  // console.log(gridToString(grid))
+  const n = grid.length;
+  const m = grid[0].length;
+  // for (let y = 0; y < n; ++y) {
+  //   for (let x = 0; x < m; ++x) {
+  //     grid[y][x] = objectFromType(symbolFromData(grid[y][x]));
+  //   }
+  // }
+
+  console.log(gridToString(grid))
+
+  console.log("tesitng tghing")
+  grid = solveFromPath(grid);
+
 
   console.log(gridToString(grid))
 
@@ -211,3 +401,4 @@ export const partTwo = (input) => {
 
   return totalCost;
 };
+
