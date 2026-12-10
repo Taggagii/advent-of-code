@@ -227,10 +227,13 @@ const solveFromPath = (gridOriginal) => {
   // we can then follow the path, and do backtracking
   const stack = [
     {
-      grid: structuredClone(gridOriginal),
+      grid: gridOriginal,
       length: 0,
       currentLocation: start,
-      directionWeCameFrom: "right"
+      directionWeCameFrom: "right",
+      startupFunction: (gr) => {
+        return structuredClone(gr)
+      },
     },
   ];
 
@@ -239,8 +242,11 @@ const solveFromPath = (gridOriginal) => {
   const startTime = performance.now()
   while (stack.length > 0) {
   // for (let _ = 0; _ < 10; ++_) {
-    // console.log((performance.now() - startTime) / cloneTime)
-    const { grid, length, currentLocation, directionWeCameFrom } = stack.pop();
+    // console.log((cloneTime / (performance.now() - startTime)) * 100)
+    console.log(stack.length)
+    const { grid: mainGridReference, length, currentLocation, directionWeCameFrom, startupFunction } = stack.pop();
+    const grid = startupFunction(mainGridReference);
+    
     // const gridString = gridToString(grid);
     // if (gridsWeveSeen.has(gridString)) {
     //   continue;
@@ -335,23 +341,9 @@ const solveFromPath = (gridOriginal) => {
               const [dx2, dy2, opposite2] = directionToDiff[direction2];
               const [ox2, oy2] = [ox + dx2, oy + dy2];
 
-              if (grid?.[oy2]?.[ox2] && (grid[oy2][ox2][opposite2] === true || grid[oy2][ox2][opposite2] === undefined)) {
+              if ((grid?.[oy2]?.[ox2] && (grid[oy2][ox2][opposite2] === true || grid[oy2][ox2][opposite2] === undefined))) {
               // console.log(`${x} ${y} went ${direction} to ${ox} ${oy} we've guessed direction ${direction2} which leads to ${ox2} ${oy2} which is a ${grid?.[oy2]?.[ox2] && symbolFromData(grid[oy2][ox2])} and has backdirection ${grid?.[oy2]?.[ox2] && grid[oy2][ox2][opposite2]}`)
                 // console.log("therefore it passes")
-                const s = performance.now()
-                let newGrid = structuredClone(grid);
-                const e = performance.now()
-
-                cloneTime += e - s
-
-                newGrid[oy][ox] = {
-                  ...objectFromType(""),
-                  visited: true,
-                  [direction2]: true,
-                  [directionOpposite]: true,
-                };
-
-                newGrid = easySolveGrid(newGrid);
 
                 // LOGPATH && console.log(`At ${ox} ${oy} coming from ${x} ${y} the ${opposite} creating ${JSON.stringify(newGrid[oy][ox], null, 2)} in place of ${JSON.stringify(grid[oy][ox], null, 2)}`)
                 // LOGPATH && console.log("creating new one and going to it")
@@ -360,10 +352,23 @@ const solveFromPath = (gridOriginal) => {
                 // LOGPATH && line("n")
 
                 stack.push({
-                  grid: newGrid,
+                  grid: grid,
                   length: length + 1,
                   currentLocation: [ox, oy],
-                  directionWeCameFrom: directionOpposite
+                  directionWeCameFrom: directionOpposite,
+                  startupFunction: (gr) => {
+                    let newGrid = structuredClone(gr);
+
+                    newGrid[oy][ox] = {
+                      ...objectFromType(""),
+                      visited: true,
+                      [direction2]: true,
+                      [directionOpposite]: true,
+                    };
+
+                    newGrid = easySolveGrid(newGrid);
+                    return newGrid;
+                  }
                 })
 
               } else {
@@ -384,7 +389,8 @@ const solveFromPath = (gridOriginal) => {
             grid,
             length: length + 1,
             currentLocation: [ox, oy],
-            directionWeCameFrom: directionOpposite
+            directionWeCameFrom: directionOpposite,
+            startupFunction: (gr) => gr,
           });
         }
 
