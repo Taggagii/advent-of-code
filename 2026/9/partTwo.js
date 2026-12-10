@@ -234,8 +234,12 @@ const solveFromPath = (grid) => {
     },
   ];
 
+  const hashCoord = (x, y) => {
+    return x + y * m
+  }
+
   const get = (x, y, patches) => {
-    const key = x + (y * m);
+    const key = hashCoord(x, y);
     if (patches.has(key)) {
       return patches.get(key)
     }
@@ -301,7 +305,7 @@ const solveFromPath = (grid) => {
               if ((get(ox2, oy2, patches) && (get(ox2, oy2, patches)[opposite2] === true || get(ox2, oy2, patches)[opposite2] === undefined))) {
 
                 const newPatches = new Map(patches);
-                newPatches.set(ox + (oy * m), {
+                newPatches.set(hashCoord(ox, oy), {
                   ...objectFromType(""),
                   visited: true,
                   [direction2]: true,
