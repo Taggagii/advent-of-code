@@ -131,76 +131,86 @@ const cost = (x, y, grid) => {
   return output
 }
 
-const easySolveGrid = (grid) => {
+const unhashCoord = (key, m) => {
+  return [key % m, Math.floor(key / m)]
+}
+
+const applyPatches = (grid, patches) => {
+  const m = grid[0].length;
+
+  patches.forEach((cell, key) => {
+    const [x, y] = unhashCoord(key, m);
+    grid[y][x] = cell;
+  });
+
+  return grid;
+}
+
+const easySolveGrid = (grid, patches) => {
   const n = grid.length;
   const m = grid[0].length;
+  const newPatches = new Map(patches);
+
+  const hashCoord = (x, y) => {
+    return x + y * m
+  }
+
+  const get = (x, y, patches) => {
+    const key = hashCoord(x, y);
+    if (patches.has(key)) {
+      return patches.get(key)
+    }
+
+    return grid?.[y]?.[x];
+  }
 
   while (true) {
     let discovered = false
-    LOG && line("s")
     for (let y = 0; y < n; ++y) {
       for (let x = 0; x < m; ++x) {
-        if (grid[y][x].visited) {
+        if (get(x, y, newPatches).visited) {
           continue;
         }
-        LOG && console.log()
-        const before = {...grid[y][x]}
+
+        const cell = { ...get(x, y, newPatches) };
 
         Object.keys(directionToDiff).forEach((direction) => {
           const [dx, dy, opposite] = directionToDiff[direction];
           const [ox, oy] = [x + dx, y + dy];
-          if (grid?.[oy]?.[ox]?.visited === false) {
-            LOG && console.log(x, y, `is unknown in direction: ${direction}`)
+          if (get(ox, oy, newPatches)?.visited === false) {
             return;
           }
 
-          if (ox < 0 || ox >= m || oy < 0 || oy >=  n || grid[oy][ox].obstruction) {
-            LOG && console.log(x, y, `is blocked in the direciton: ${direction}`)
-            grid[y][x][direction] = false;
-            return
+          if (ox < 0 || ox >= m || oy < 0 || oy >= n || get(ox, oy, newPatches).obstruction) {
+            cell[direction] = false;
           } else {
-            LOG && console.log(x, y, `connects (${grid[oy][ox][opposite]}) in direction: ${direction}`)
-            grid[y][x][direction] = grid[oy][ox][opposite];
-            return
+            cell[direction] = get(ox, oy, newPatches)[opposite];
           }
-
-          LOG && console.log(x, y, grid[x][y], direction, "veryyy weird")
         });
 
-
-        const counts = countTruesFalses(grid[y][x])
+        const counts = countTruesFalses(cell)
 
         if (counts.includes(2)) {
-          LOG && console.log('counts', counts)
           Object.keys(directionToDiff).forEach((direction) => {
-            if (grid[y][x][direction] === undefined) {
-              grid[y][x][direction] = (counts.findIndex((e) => e === 2) === 1);
+            if (cell[direction] === undefined) {
+              cell[direction] = (counts.findIndex((e) => e === 2) === 1);
             }
           })
-          LOG && console.log('before', before)
-          LOG && console.log('after', grid[y][x])
-
 
           discovered = true;
-          grid[y][x].visited = true;
-          // grid[y][x].obstruction = isNewObstruction(grid[y][x])
-
-          LOG && console.log('discovered', x, y, "is a", symbolFromData(grid[y][x]))
-          LOG && console.log(gridToString(grid))
-          LOG && console.log()
+          cell.visited = true;
         }
 
+        newPatches.set(hashCoord(x, y), cell);
       }
     }
-    LOG && line("e")
 
     if (!discovered) {
-      LOG && console.log("didn't discover")
       break;
     }
   }
 
-  return grid;
+  return newPatches;
 }
 
 
@@ -266,13 +276,7 @@ const solveFromPath = (grid) => {
       if (length === (n * m - countHash)) {
         LOGPATH && console.log("Found solution")
 
-        for (let y = 0; y < n; ++y) {
-          for (let x = 0; x < m; ++x) {
-            grid[y][x] = get(x, y, patches);
-          }
-        }
-
-        return grid;
+        return patches
       }
 
       continue;
@@ -313,7 +317,7 @@ const solveFromPath = (grid) => {
                 });
 
                 stack.push({
-                  patches: newPatches,
+                  patches: easySolveGrid(grid, newPatches),
                   length: length + 1,
                   currentLocation: [ox, oy],
                   directionWeCameFrom: directionOpposite,
@@ -347,7 +351,9 @@ export const partTwo = (input) => {
   let grid = parseGrid(input);
   console.log(input)
 
-  grid = easySolveGrid(grid);
+  const patches = easySolveGrid(grid, new Map());
+  grid = applyPatches(grid, patches);
+
   console.log("tesitng tghing")
   // console.log(gridToString(grid))
   const n = grid.length;
@@ -358,10 +364,12 @@ export const partTwo = (input) => {
   //   }
   // }
   //
+
   console.log(gridToString(grid))
 
   console.log("tesitng tghing")
-  grid = solveFromPath(grid);
+  const pathSolvedPatches = solveFromPath(grid);
+  applyPatches(grid, pathSolvedPatches)
 
 
   console.log(gridToString(grid))
