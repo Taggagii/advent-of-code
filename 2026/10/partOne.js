@@ -31,7 +31,7 @@ const findRobotsAndShelters = (region) => {
   return { robots, shelters };
 }
 
-const bfsDistances = (x, y, region) => {
+export const bfsDistances = (x, y, region) => {
   const n = region.length;
   const m = region[0].length;
 

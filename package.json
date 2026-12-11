@@ -1,9 +1,27 @@
 {
-  "private": true,
-  "type": "module",
+  "name": "advent-of-code",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
   "scripts": {
     "solve": "node scripts/solve.js",
     "new-input": "node scripts/new-input.js",
-    "new-solution": "node scripts/new-solution.js"
+    "new-solution": "node scripts/new-solution.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/taggagii/advent-of-code.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/taggagii/advent-of-code/issues"
+  },
+  "homepage": "https://github.com/taggagii/advent-of-code#readme",
+  "dependencies": {
+    "@datastructures-js/priority-queue": "^6.4.0"
   }
 }

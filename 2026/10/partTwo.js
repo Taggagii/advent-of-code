@@ -13,7 +13,6 @@ const hashLocation = (x, y, rowSize) => {
 const hashRobots = (robots, rowSize) => {
   const hash = robots
     .map((robot) => hashLocation(...robot, rowSize))
-    .sort()
     .join(',');
   // console.log('robots', robots)
   // console.log(hash)
@@ -82,6 +81,9 @@ const bfsDistances = (robots, region, endString) => {
   distances.set(hashRobots(robots, m), 0)
   // const visited = new Set();
 
+  // for (let head = 0; head < queue.length; ++head) {
+  //   const currentRobots = queue[head];
+  //   queue[head] = null;
   while (queue.length > 0) {
     const currentRobots = queue.shift();
     const currentHash = hashRobots(currentRobots, m);
@@ -89,7 +91,7 @@ const bfsDistances = (robots, region, endString) => {
 
     if (stoppingPoint(currentRobots, region)) {
       // if (hashRobots(currentRobots, m) === endString) {
-      console.log("stopping point?")
+      // console.log("stopping point?")
       return { currentRobots, distances }
     } else {
       // console.log("match")
@@ -98,8 +100,8 @@ const bfsDistances = (robots, region, endString) => {
 
     // console.log()
     Object.keys(directions).forEach((direction) => {
-      const testingRobots = structuredClone(currentRobots)
-      const { moved, newRobots } = moveRobots(testingRobots, direction, region);
+      // const testingRobots = structuredClone(currentRobots)
+      const { moved, newRobots } = moveRobots(currentRobots, direction, region);
       const newHash = hashRobots(newRobots, m);
 
       if ((moved || true) && !distances.has(newHash)) {
@@ -130,10 +132,10 @@ const timeToShelters = (region) => {
 
   // console.log({ robots })
   // console.log({ shelters })
-  console.log("need to get to", shelters);
+  // console.log("need to get to", shelters);
 
   const { currentRobots, distances } = bfsDistances(robots, region, hashRobots(shelters, 0));
-  // console.log(distances.get(hashRobots(shelters, 0)))
+  console.log(distances.get(hashRobots(shelters, 0)))
   
   // const totalInstructions = robotDistances.reduce((a, c) => a + c);
 
