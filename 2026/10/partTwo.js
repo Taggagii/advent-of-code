@@ -11,7 +11,10 @@ const hashLocation = (x, y, rowSize) => {
 };
 
 const hashRobots = (robots, rowSize) => {
-  const hash = robots.map((robot) => hashLocation(...robot, rowSize)).join(',');
+  const hash = robots
+    .map((robot) => hashLocation(...robot, rowSize))
+    .sort()
+    .join(',');
   // console.log('robots', robots)
   // console.log(hash)
   return hash
@@ -49,10 +52,7 @@ const moveInDirection = (x, y, direction, region) => {
 
 const moveRobots = (robots, direction, region) => {
   const movedData = robots.map((robot) => moveInDirection(...robot, direction, region));
-  const moved = movedData.reduce((a, c) => {
-    // console.log("testing moved thing", c)
-    return a || c.moved;
-  }, true);
+  const moved = movedData.some((data) => data.moved);
 
   const newRobots = movedData.map((data) => data.location);
 
@@ -81,48 +81,43 @@ const bfsDistances = (robots, region, endString) => {
   const queue = [robots]
   // const visited = new Set();
 
-  let frontier = 0;
   while (queue.length > 0) {
-    const frontierLength = queue.length
-    for (let _ = 0; _ < frontierLength; ++_) {
-      const currentRobots = queue.shift();
-      // console.log(currentRobots)
-      distances.set(hashRobots(currentRobots, m), frontier); // current set of locations save
-    
-      if (stoppingPoint(currentRobots, region)) {
+    const currentRobots = queue.shift();
+    const currentHash = hashRobots(currentRobots, m);
+    const currentDepth = distances.get(currentHash);
+
+    if (stoppingPoint(currentRobots, region)) {
       // if (hashRobots(currentRobots, m) === endString) {
-        console.log("stopping point?")
-        return { currentRobots, distances }
-      } else {
-        // console.log("match")
-        // console.log(endString, hashRobots(currentRobots, m))
-      }
-
-      // console.log()
-      Object.keys(directions).forEach((direction) => {
-        const testingRobots = structuredClone(currentRobots)
-        const { moved, newRobots } = moveRobots(testingRobots, direction, region);
-
-        if ((moved || true) && !distances.has(hashRobots(newRobots, m))) {
-
-          // console.log(`moved ${hashRobots(currentRobots, m).split(',').join(', ')} -${direction}->\t ${hashRobots(newRobots, m).split(',').join(', ')}`);
-
-          queue.push(newRobots)
-        } else {
-          // if (moved) {
-          //   console.log("already seen", newRobots);
-          // }
-          // if (!moved) {
-          //   console.log("didn't move")
-          //   console.log(currentRobots)
-          //   console.log(newRobots)
-          // }
-          // console.log()
-        }
-      });
+      console.log("stopping point?")
+      return { currentRobots, distances }
+    } else {
+      // console.log("match")
+      // console.log(endString, hashRobots(currentRobots, m))
     }
 
-    frontier++;
+    // console.log()
+    Object.keys(directions).forEach((direction) => {
+      const testingRobots = structuredClone(currentRobots)
+      const { moved, newRobots } = moveRobots(testingRobots, direction, region);
+      const newHash = hashRobots(newRobots, m);
+
+      if ((moved || true) && !distances.has(newHash)) {
+        distances.set(newHash, currentDepth + 1);
+        queue.push(newRobots)
+
+        // console.log(`moved ${hashRobots(currentRobots, m).split(',').join(', ')} -${direction}->\t ${hashRobots(newRobots, m).split(',').join(', ')}`);
+      } else {
+        // if (moved) {
+        //   console.log("already seen", newRobots);
+        // }
+        // if (!moved) {
+        //   console.log("didn't move")
+        //   console.log(currentRobots)
+        //   console.log(newRobots)
+        // }
+        // console.log()
+      }
+    });
   }
   
   // throw new Error("We aren't finding a stopping point");
