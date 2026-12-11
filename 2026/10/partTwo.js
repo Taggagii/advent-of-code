@@ -1,3 +1,5 @@
+import { PriorityQueue } from "@datastructures-js/priority-queue";
+
 const directions = {
   right: [1, 0],
   left: [-1, 0],
@@ -73,21 +75,45 @@ const stoppingPoint = (robots, region) => {
   return true;
 }
 
-const bfsDistances = (robots, region, endString) => {
+const bfsDistances = (robots, region, shelters) => {
   const m = region[0].length;
 
-  const queue = [robots]
-  const distances = new Map() 
+  const estimate = (robots) => {
+    const robotDistances = robots.map(([rx, ry]) => {
+      const distancesToShelters = shelters.map(([sx, sy]) => {
+        return Math.abs(rx - sx) + Math.abs(ry - sy);
+      });
+
+      return Math.min(...distancesToShelters);
+    });
+
+    return Math.max(0, ...robotDistances);
+  };
+
+  // const queue = [robots]
+  // const distances = new Map() 
+
+  const distances = new Map();
   distances.set(hashRobots(robots, m), 0)
+  const queue = new PriorityQueue((a, b) => a.priority - b.priority);
+  queue.push({ robots, depth: 0, priority: estimate(robots) });
+
+
   // const visited = new Set();
 
   // for (let head = 0; head < queue.length; ++head) {
   //   const currentRobots = queue[head];
   //   queue[head] = null;
-  while (queue.length > 0) {
-    const currentRobots = queue.shift();
+  // while (queue.length > 0) {
+  while (queue.isEmpty()) {
+    // const currentRobots = queue.shift();
+    // const currentDepth = distances.get(currentHash);
+    const { robots: currentRobots, depth: currentDepth } = queue.pop();
     const currentHash = hashRobots(currentRobots, m);
-    const currentDepth = distances.get(currentHash);
+
+    if (currentDepth !== distances.get(currentHash)) {
+      continue;
+    }
 
     if (stoppingPoint(currentRobots, region)) {
       // if (hashRobots(currentRobots, m) === endString) {
@@ -103,27 +129,24 @@ const bfsDistances = (robots, region, endString) => {
       // const testingRobots = structuredClone(currentRobots)
       const { moved, newRobots } = moveRobots(currentRobots, direction, region);
       const newHash = hashRobots(newRobots, m);
+      const newDepth = currentDepth + 1;
 
-      if ((moved || true) && !distances.has(newHash)) {
-        distances.set(newHash, currentDepth + 1);
-        queue.push(newRobots)
-
-        // console.log(`moved ${hashRobots(currentRobots, m).split(',').join(', ')} -${direction}->\t ${hashRobots(newRobots, m).split(',').join(', ')}`);
-      } else {
-        // if (moved) {
-        //   console.log("already seen", newRobots);
-        // }
-        // if (!moved) {
-        //   console.log("didn't move")
-        //   console.log(currentRobots)
-        //   console.log(newRobots)
-        // }
-        // console.log()
+      // if (moved && !distances.has(newHash)) {
+      //   distances.set(newHash, currentDepth + 1);
+      //   queue.push(newRobots)
+      // }
+      if (moved && newDepth < (distances.get(newHash) ?? Infinity)) {
+        distances.set(newHash, newDepth);
+        queue.push({
+          robots: newRobots,
+          depth: newDepth,
+          priority: newDepth + estimate(newRobots),
+        });
       }
     });
   }
   
-  // throw new Error("We aren't finding a stopping point");
+  throw new Error("We aren't finding a stopping point");
   return distances
 }
 
@@ -134,12 +157,13 @@ const timeToShelters = (region) => {
   // console.log({ shelters })
   // console.log("need to get to", shelters);
 
-  const { currentRobots, distances } = bfsDistances(robots, region, hashRobots(shelters, 0));
-  console.log(distances.get(hashRobots(shelters, 0)))
+  const { currentRobots, distances } = bfsDistances(robots, region, shelters);
+  console.log(distances.get(hashRobots(currentRobots, region[0].length)))
   
   // const totalInstructions = robotDistances.reduce((a, c) => a + c);
 
-  return distances.get(hashRobots(shelters, 0));
+  // return distances.get(hashRobots(shelters, 0));
+  return distances.get(hashRobots(currentRobots, region[0].length))
 }
 
 export const partTwo = (input) => {
