@@ -11,9 +11,9 @@ const hashLocation = (x, y, rowSize) => {
 };
 
 const hashRobots = (robots, rowSize) => {
-  console.log('robots', robots)
   const hash = robots.map((robot) => hashLocation(...robot, rowSize)).join(',');
-  console.log(hash)
+  // console.log('robots', robots)
+  // console.log(hash)
   return hash
 };
 
@@ -50,27 +50,31 @@ const moveInDirection = (x, y, direction, region) => {
 const moveRobots = (robots, direction, region) => {
   const movedData = robots.map((robot) => moveInDirection(...robot, direction, region));
   const moved = movedData.reduce((a, c) => {
-    return a && c.moved;
+    // console.log("testing moved thing", c)
+    return a || c.moved;
   }, true);
 
   const newRobots = movedData.map((data) => data.location);
 
-  return { moved, locations: newRobots };
+  return { moved, newRobots };
 }
 
 const stoppingPoint = (robots, region) => {
+  let count = 0
   for (let r = 0; r < robots.length; r++) {
     const [x, y] = robots[r];
     if (region[y][x] !== 'S') {
-      console.log(`${x} ${y} is a ${region[y][x]} not S`)
+      // console.log(`${x} ${y} is a ${region[y][x]} not S`)
       return false
+    } else {
+      // console.log("Good:", ++count)
     }
   }
 
   return true;
 }
 
-const bfsDistances = (robots, region) => {
+const bfsDistances = (robots, region, endString) => {
   const m = region[0].length;
 
   const distances = new Map() 
@@ -86,17 +90,34 @@ const bfsDistances = (robots, region) => {
       distances.set(hashRobots(currentRobots, m), frontier); // current set of locations save
     
       if (stoppingPoint(currentRobots, region)) {
+      // if (hashRobots(currentRobots, m) === endString) {
+        console.log("stopping point?")
         return { currentRobots, distances }
+      } else {
+        // console.log("match")
+        // console.log(endString, hashRobots(currentRobots, m))
       }
 
+      // console.log()
       Object.keys(directions).forEach((direction) => {
-        const { moved, newRobots } = moveRobots(currentRobots, direction, region);
+        const testingRobots = structuredClone(currentRobots)
+        const { moved, newRobots } = moveRobots(testingRobots, direction, region);
 
-        console.log(newRobots)
-        // console.log(`moved ${hashRobots(currentRobots, m)} ${direction} -> ${hashRobots(newRobots, m)}`);
-         
-        if (moved && !distances.has(hashRobots(newRobots, m))) {
+        if ((moved || true) && !distances.has(hashRobots(newRobots, m))) {
+
+          // console.log(`moved ${hashRobots(currentRobots, m).split(',').join(', ')} -${direction}->\t ${hashRobots(newRobots, m).split(',').join(', ')}`);
+
           queue.push(newRobots)
+        } else {
+          // if (moved) {
+          //   console.log("already seen", newRobots);
+          // }
+          // if (!moved) {
+          //   console.log("didn't move")
+          //   console.log(currentRobots)
+          //   console.log(newRobots)
+          // }
+          // console.log()
         }
       });
     }
@@ -104,7 +125,8 @@ const bfsDistances = (robots, region) => {
     frontier++;
   }
   
-  throw new Error("We aren't finding a stopping point");
+  // throw new Error("We aren't finding a stopping point");
+  return distances
 }
 
 const timeToShelters = (region) => {
@@ -114,9 +136,8 @@ const timeToShelters = (region) => {
   // console.log({ shelters })
   console.log("need to get to", shelters);
 
-  const { currentRobots, distances } = bfsDistances(robots, region);
-  console.log(currentRobots)
-  console.log(distances)
+  const distances = bfsDistances(robots, region, hashRobots(shelters, 0));
+  console.log(distances.get(hashRobots(shelters)))
   
   // const totalInstructions = robotDistances.reduce((a, c) => a + c);
 
@@ -152,4 +173,4 @@ export const partTwo = (input) => {
 
 
   // TODO: Return the answer.
-};
+}
