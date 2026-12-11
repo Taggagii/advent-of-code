@@ -75,19 +75,64 @@ const stoppingPoint = (robots, region) => {
   return true;
 }
 
-const bfsDistances = (robots, region, shelters) => {
+const bfsDistances = (x, y, region) => {
+  const n = region.length;
   const m = region[0].length;
 
+  const distances = new Map()
+  const queue = [[x, y]];
+
+  let frontier = 0;
+  while (queue.length > 0) {
+    const frontierLength = queue.length
+    for (let _ = 0; _ < frontierLength; ++_) {
+      const [cx, cy] = queue.shift();
+      distances.set(hashLocation(cx, cy, m), frontier);
+
+      Object.keys(directions).forEach((direction) => {
+        const [dx, dy] = directions[direction];
+        const [ox, oy] = [cx + dx, cy + dy];
+
+        if (!distances.has(hashLocation(ox, oy, m)) && ['.', 'S', '@'].includes(region[oy][ox])) {
+          queue.push([ox, oy]);
+        }
+      });
+    }
+
+    frontier++;
+  }
+
+  return distances;
+}
+
+const bfsDistancesAStar = (robots, region, shelters) => {
+  const m = region[0].length;
+
+  const distancesFromShelters = shelters.map((shelter) => bfsDistances(...shelter, region));
+
   const estimate = (robots) => {
-    const robotDistances = robots.map(([rx, ry]) => {
-      const distancesToShelters = shelters.map(([sx, sy]) => {
-        return Math.abs(rx - sx) + Math.abs(ry - sy);
+    let furthestRobotDistance = 0;
+
+    robots.forEach(([rx, ry]) => {
+      const hash = hashLocation(rx, ry, m);
+      let nearestShelterDistance = Infinity;
+
+      distancesFromShelters.forEach((distancesMap) => {
+        const distance = distancesMap.get(hash);
+
+        nearestShelterDistance = Math.min(nearestShelterDistance, (distance ?? Infinity));
       });
 
-      return Math.min(...distancesToShelters);
+      if (nearestShelterDistance === Infinity) {
+        throw new Error("somethings wrong with the bfs heuristic");
+      }
+
+      if (nearestShelterDistance > furthestRobotDistance) {
+        furthestRobotDistance = nearestShelterDistance;
+      }
     });
 
-    return Math.max(0, ...robotDistances);
+    return furthestRobotDistance;
   };
 
   // const queue = [robots]
@@ -157,7 +202,7 @@ const timeToShelters = (region) => {
   // console.log({ shelters })
   // console.log("need to get to", shelters);
 
-  const { currentRobots, distances } = bfsDistances(robots, region, shelters);
+  const { currentRobots, distances } = bfsDistancesAStar(robots, region, shelters);
   console.log(distances.get(hashRobots(currentRobots, region[0].length)))
   
   // const totalInstructions = robotDistances.reduce((a, c) => a + c);
