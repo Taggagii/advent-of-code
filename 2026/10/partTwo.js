@@ -43,7 +43,7 @@ const moveInDirection = (x, y, direction, region) => {
   const [dx, dy] = directions[direction];
   const [ox, oy] = [x + dx, y + dy];
 
-  if (!['.', 'S'].includes(region?.[oy]?.[ox])) {
+  if (!['.', 'S', '@'].includes(region?.[oy]?.[ox])) {
     return { moved: false, location: [x, y] };
   }
 
@@ -77,8 +77,9 @@ const stoppingPoint = (robots, region) => {
 const bfsDistances = (robots, region, endString) => {
   const m = region[0].length;
 
-  const distances = new Map() 
   const queue = [robots]
+  const distances = new Map() 
+  distances.set(hashRobots(robots, m), 0)
   // const visited = new Set();
 
   while (queue.length > 0) {
@@ -131,12 +132,12 @@ const timeToShelters = (region) => {
   // console.log({ shelters })
   console.log("need to get to", shelters);
 
-  const distances = bfsDistances(robots, region, hashRobots(shelters, 0));
-  console.log(distances.get(hashRobots(shelters)))
+  const { currentRobots, distances } = bfsDistances(robots, region, hashRobots(shelters, 0));
+  // console.log(distances.get(hashRobots(shelters, 0)))
   
   // const totalInstructions = robotDistances.reduce((a, c) => a + c);
 
-  return 0
+  return distances.get(hashRobots(shelters, 0));
 }
 
 export const partTwo = (input) => {
@@ -151,20 +152,18 @@ export const partTwo = (input) => {
         });
     });
 
-  timeToShelters(regions[0])
+  const times = regions
+    .map((region) => {
+      return timeToShelters(region)
+    })
 
-  // const times = regions
-  //   .map((region) => {
-  //     return timeToShelters(region)
-  //   })
-  //
-  //
-  // console.log(times);
-  // const product = times.reduce((a, c) => a * c);
-  //
-  // console.log({ product });
-  //
-  // return product;
+
+  console.log(times);
+  const product = times.reduce((a, c) => a * c);
+
+  console.log({ product });
+
+  return product;
 
 
   // TODO: Return the answer.
