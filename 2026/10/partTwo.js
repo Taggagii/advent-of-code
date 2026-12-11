@@ -105,7 +105,7 @@ const bfsDistances = (robots, region, shelters) => {
   //   const currentRobots = queue[head];
   //   queue[head] = null;
   // while (queue.length > 0) {
-  while (queue.isEmpty()) {
+  while (!queue.isEmpty()) {
     // const currentRobots = queue.shift();
     // const currentDepth = distances.get(currentHash);
     const { robots: currentRobots, depth: currentDepth } = queue.pop();
