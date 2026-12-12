@@ -44,6 +44,24 @@ const parseLines = (lines) => {
   return commandLines;
 }
 
+const max = (values) => {
+  let maxValue = -Infinity;
+  for (const value of values) {
+    maxValue = Math.max(maxValue, value);
+  }
+
+  return maxValue
+}
+
+const min = (values) => {
+  let minValue = Infinity;
+  for (const value of values) {
+    minValue = Math.min(minValue, value);
+  }
+
+  return minValue
+}
+
 export const partTwo = (input) => {
   const lines = input
     .trim()
@@ -60,45 +78,70 @@ export const partTwo = (input) => {
 
   // while (accsToFollow.length > 0) {
   for (let i = n - 1; i >= 0; --i) {
-    console.log(`Processing command: ${i} with ${next.size} many options`);
-    current = next;
+    const LOGGING = (i === 102);
+    LOGGING && console.log(`Processing command: ${i} with ${next.size} many options`);
+    current = [...next].sort((a, b) => a - b);
     next = new Set();
-    for (const acc of current) {
-      // let { acc, i } = accsToFollow.shift(); // todo : determine if stack or queue better
+    let aTaken = 0
+    let bTaken = 0
+    let noneTaken = 0
 
-      const { inverse, conditionalFunction } = commands[i];
+    const { inverse, conditionalFunction } = commands[i];
+
+    let aGroup = []
+    let bGroup = []
+    let bothGroup = []
+
+    for (const acc of current) {
 
       const a2 = acc;
       const b1a1 = inverse(a2);
       const b2a1 = a2;
-      // console.log('~'.repeat(process.stdout.columns));
-      // console.log("operating on:", i)
-      // console.log("original command:", lines[i]);
-      // console.log({
-      //   a2,
-      //   b1a1,
-      //   b2a1,
-      // })
 
       if (conditionalFunction()) { // no condition
-        // console.log("No condition, just moving back")
         next.add(b1a1)
       } else { // is a condition
 
         if (conditionalFunction(b1a1)) {
-          // console.log("Branch 1 is possible");
           next.add(b1a1)
         } 
 
         if (!conditionalFunction(b2a1)) {
-          // console.log("Branch 2 is possible");
           next.add(b2a1)
         }
+
+        if (conditionalFunction(b1a1) && !conditionalFunction(b2a1)) {
+          bothGroup.push(acc)
+        } else if (conditionalFunction(b1a1)) {
+          aGroup.push(acc);
+        } else if (!conditionalFunction(b2a1)) {
+          bGroup.push(acc);
+        }
+        
+
       }
+
     }
+
+    LOGGING && console.log(lines[i])
+    LOGGING && console.log("No condition:", noneTaken)
+    LOGGING && console.log("Branch 1:", aTaken)
+    LOGGING && console.log("Branch 2:", bTaken)
+    LOGGING && console.log(`Branch 1 was taken alone ${aGroup.length} many times in range [${min(aGroup)} to ${max(aGroup)}]`)
+    LOGGING && console.log(`Branch 2 was taken alone ${bGroup.length} many times in range [${min(bGroup)} to ${max(bGroup)}]`)
+    LOGGING && console.log(`Both branches were taken ${bothGroup.length} many times in range [${min(bothGroup)} to ${max(bothGroup)}]`)
+
+    LOGGING && console.log(aGroup.length);
+    LOGGING && console.log(bGroup.length);
+    LOGGING && console.log(bothGroup.length);
+    LOGGING && console.log(aGroup);
+    LOGGING && console.log(bGroup);
+    LOGGING && console.log(bothGroup);
+    LOGGING && console.log()
+
   }
 
-  console.log({ count });
+    console.log({ count });
 
   return count;
 };
