@@ -16,8 +16,6 @@ const hashRobots = (robots, rowSize) => {
   const hash = robots
     .map((robot) => hashLocation(...robot, rowSize))
     .join(',');
-  // console.log('robots', robots)
-  // console.log(hash)
   return hash
 };
 
@@ -135,24 +133,13 @@ const bfsDistancesAStar = (robots, region, shelters) => {
     return furthestRobotDistance;
   };
 
-  // const queue = [robots]
-  // const distances = new Map() 
-
   const distances = new Map();
   distances.set(hashRobots(robots, m), 0)
   const queue = new PriorityQueue((a, b) => a.priority - b.priority);
   queue.push({ robots, depth: 0, priority: estimate(robots) });
 
 
-  // const visited = new Set();
-
-  // for (let head = 0; head < queue.length; ++head) {
-  //   const currentRobots = queue[head];
-  //   queue[head] = null;
-  // while (queue.length > 0) {
   while (!queue.isEmpty()) {
-    // const currentRobots = queue.shift();
-    // const currentDepth = distances.get(currentHash);
     const { robots: currentRobots, depth: currentDepth } = queue.pop();
     const currentHash = hashRobots(currentRobots, m);
 
