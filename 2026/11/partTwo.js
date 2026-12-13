@@ -114,7 +114,7 @@ class Ranges {
       }
 
       if ((left <= rightNew && rightNew <= right)) { // right is inside
-        this.ranges[i].left = Math.max(left, leftNew);
+        this.ranges[i].left = Math.min(left, leftNew);
         return;
       }
 
@@ -197,6 +197,10 @@ class Ranges {
 
           this.ranges.push({
             left: splitPoint + 1, right,
+          });
+
+          this.ranges.push({
+            left: splitPoint, right: splitPoint
           });
         }
 
