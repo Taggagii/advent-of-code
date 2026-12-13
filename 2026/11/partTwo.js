@@ -28,28 +28,55 @@ const parseLines = (lines) => {
     }
 
     let inverse = undefined;
+    let X = undefined
 
     if (op === "-") {
       inverse = (acc) => (A - acc);
+      X = A;
     } else if (op === "+") {
       inverse = (acc) => (acc - B);
+      X = B;
     }
 
     return {
       inverse,
       conditionalFunction,
+      splitPoints: (conditionalOp === undefined) ? [] : [
+        conditionalB,
+        X - conditionalB,
+        conditionalB - X,
+      ]
     }
   });
 
   return commandLines;
 }
 
+const times = {};
+
 class Ranges {
-  constructor() {
-    this.ranges = [];
+  constructor(ranges) {
+    this.ranges = ranges ?? [];
+  }
+
+  totalSpanning() {
+    const s = performance.now()
+    let total = 0;
+    for (let i = 0; i < this.ranges.length; ++i) {
+      const { left, right } = this.ranges[i];
+      total += (right - left + 1);
+    }
+
+    const e = performance.now()
+    times[this.name] = (times[this.name] ?? 0) + 1;
+
+    return total;
   }
 
   addValue(value) {
+    const name = "addValue";
+    // console.log('adding', value)
+    const s = performance.now()
     for (let i = 0; i < this.ranges.length; ++i) {
       const { left, right } = this.ranges[i];
 
@@ -57,50 +84,180 @@ class Ranges {
         return;
       }
 
-      if (left - 1 === value) { 
+      if (left - 1 === value) {
         this.ranges[i].left = value;
         return;
       }
 
-      if (right + 1 === value) { 
+      if (right + 1 === value) {
         this.ranges[i].right = value;
         return;
       }
-
-      this.ranges.push({left: value, right: value});
-      return;
     }
+
+    const e = performance.now()
+    times[name] = (times[name] ?? 0) + (e - s);
+
+    this.ranges.push({ left: value, right: value });
   }
 
   addRange(leftNew, rightNew) {
+    const name = "addRange";
+    const s = performance.now()
+    // console.log("adding new range", leftNew, rightNew, "into", this.ranges)
     for (let i = 0; i < this.ranges.length; ++i) {
       const { left, right } = this.ranges[i];
 
       if ((left <= leftNew && leftNew <= right)) { // left is inside
-        this.ranges[i].right = Math.max(right, rightNew); 
+        this.ranges[i].right = Math.max(right, rightNew);
         return;
       }
 
       if ((left <= rightNew && rightNew <= right)) { // right is inside
-        this.ranges[i].left = Math.max(left, leftNew); 
+        this.ranges[i].left = Math.max(left, leftNew);
         return;
       }
 
       if (left - 1 === rightNew) { // new one is one left and touches
         this.ranges[i].left = leftNew;
-        return 
-      }
-
-      if (right - 1 === leftNew) { // new one is on right and touches
-        this.ranges[i].right = rightNew;
         return
       }
 
-      this.ranges.push({ left: leftNew, right: rightNew });
-      return;
+      if (right + 1 === leftNew) { // new one is on right and touches
+        this.ranges[i].right = rightNew;
+        return
+      }
     }
+
+    this.ranges.push({ left: leftNew, right: rightNew });
+
+    const e = performance.now()
+    times[name] = (times[name] ?? 0) + (e - s);
+    return;
+  }
+
+  toString() {
+    return this.ranges.toString()
+  }
+
+  uniformlyTransformRange(i, transform) {
+    const name = "uniformlyTransformRange";
+    const s = performance.now()
+
+    const { left, right } = this.ranges[i];
+    const A = transform(left);
+    const B = transform(right);
+
+    // this.addRange(Math.min(A, B), Math.max(A, B));
+
+    // console.log('transformed',
+    //   { left, right },
+    //   {
+    //     left: Math.min(A, B),
+    //     right: Math.max(A, B),
+    //   }
+    // )
+
+    const e = performance.now()
+    times[name] = (times[name] ?? 0) + (e - s);
+
+    return [Math.min(A, B), Math.max(A, B)]
+  }
+
+  clone() {
+    const name = "clone";
+
+    const s = performance.now()
+    const cloned = [...this.ranges]
+    const e = performance.now()
+
+    times[name] = (times[name] ?? 0) + (e - s);
+
+    return cloned
+  }
+
+  splitOnSplitPoints(splitPoints) {
+    const name = "splitOnSplitPoints"
+    // console.log("Splitting on", splitPoints)
+    // console.log(this.ranges)
+    const s = performance.now()
+    for (const splitPoint of splitPoints) {
+      for (let i = 0; i < this.ranges.length; ++i) {
+        const { left, right } = this.ranges[i];
+        if (left === right) continue; // if singleton splits don't make sense
+
+        // console.log("testing split", left, splitPoint, right)
+        if (left < splitPoint && splitPoint < right) { // range contains a split point, split on it
+          // console.log("Splitting out:", [left, right], splitPoint);
+          this.ranges.splice(i, 1);
+
+          this.ranges.push({
+            left, right: splitPoint - 1,
+          });
+
+          this.ranges.push({
+            left: splitPoint + 1, right,
+          });
+        }
+
+        if (left === splitPoint) {
+          // console.log("making left singlton")
+          this.ranges.splice(i, 1);
+          this.ranges.push({
+            left: splitPoint, right: splitPoint
+          });
+          this.ranges.push({
+            left: left + 1, right: right,
+          });
+        }
+
+        if (right === splitPoint) {
+          // console.log("making right singlton")
+          this.ranges.splice(i, 1);
+          this.ranges.push({
+            left: splitPoint, right: splitPoint
+          });
+
+          this.ranges.push({
+            left: left, right: right - 1,
+          });
+        }
+      }
+    }
+    const e = performance.now()
+
+    times[name] = (times[name] ?? 0) + (e - s);
+
+    // console.log("Now", this.ranges)
+  }
+  
+  combine() {
+    const name = "combine"
+    const s = performance.now()
+    const tempRanges = this.ranges;
+    this.ranges = [];
+
+    for (const {left, right} of tempRanges) {
+      this.addRange(left, right);
+    }
+    const e = performance.now()
+
+    times[name] = (times[name] ?? 0) + (e - s);
+  }
+
+  push(left, right) {
+    const name = "push"
+
+    const s = performance.now()
+    this.ranges.push({
+      left,
+      right
+    });
+    
+    const e = performance.now()
   }
 }
+
 
 export const partTwo = (input) => {
   const lines = input
@@ -111,41 +268,71 @@ export const partTwo = (input) => {
   const commands = parseLines(lines);
   // console.log("commands after", commands);
 
-  let count = 0;
-
   let currentRanges = new Ranges();
   let nextRanges = new Ranges();
   nextRanges.addValue(2026);
 
   // while (accsToFollow.length > 0) {
+  let lastOneSplit = false;
   for (let i = n - 1; i >= 0; --i) {
+    lastOneSplit && nextRanges.combine();
     currentRanges = nextRanges;
-    nextRanges = new Ranges();
+    nextRanges = new Ranges()
 
-    const { inverse, conditionalFunction } = commands[i];
+    const { inverse, conditionalFunction, splitPoints } = commands[i];
+    lastOneSplit = !conditionalFunction();
 
-    for (const acc of currentRanges) {
+    // console.log("=".repeat(process.stdout.columns));
+    console.log("instruction:", i);
+    console.log(currentRanges.ranges.length);
+    console.log(times)
+    // console.log(lines[i])
+    // console.log(currentRanges.ranges)
+    // console.log("known split points:", splitPoints)
+    !conditionalFunction() && currentRanges.splitOnSplitPoints(splitPoints);
+    // console.log(currentRanges.ranges)
 
-      const a2 = acc;
-      const b1a1 = inverse(a2);
-      const b2a1 = a2;
+    for (let r = 0; r < currentRanges.ranges.length; ++r) {
+      // console.log("-".repeat(process.stdout.columns));
+      // console.log(currentRanges, r)
+      const { left, right } = currentRanges.ranges[r];
+      // console.log("so", left, right)
 
       if (conditionalFunction()) { // no condition
-        nextRanges.addValue(b1a1)
+        // console.log("no condition, transforming")
+        nextRanges.push(...currentRanges.uniformlyTransformRange(r, inverse))
       } else { // is a condition
+        // console.log("there is a condition")
 
-        if (conditionalFunction(b1a1)) {
-          nextRanges.addValue(b1a1)
-        } 
-
-        if (!conditionalFunction(b2a1)) {
-          nextRanges.addValue(b2a1)
+        let rangeIsSimple = false
+        if (conditionalFunction(inverse(left)) && conditionalFunction(inverse(right))) {
+          rangeIsSimple = true
+          // console.log("condition branch 1, uniform, uniformly transforming")
+          nextRanges.push(...currentRanges.uniformlyTransformRange(r, inverse))
         }
+
+        if (!conditionalFunction(left) && !conditionalFunction(right)) {
+          rangeIsSimple = true
+          // console.log("condition branch 2, readding normal range")
+          nextRanges.push(left, right);
+        }
+
+        // console.log(nextRanges)
+
+
+        // if (!rangeIsSimple) {
+        //   throw new Error("Simple approach doesn't work, you need to add middle checking")
+        // }
+
+
+
       }
     }
   }
 
-    console.log({ count });
+  const count = nextRanges.totalSpanning();
+
+  console.log({ count });
 
   return count;
 };
