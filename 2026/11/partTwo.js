@@ -60,6 +60,7 @@ class Ranges {
   }
 
   totalSpanning() {
+    const name = "totalSpanning"
     const s = performance.now()
     let total = 0;
     for (let i = 0; i < this.ranges.length; ++i) {
@@ -239,12 +240,13 @@ class Ranges {
     const name = "combine"
     const s = performance.now()
     const tempRanges = this.ranges.sort((a, b) => a.left - b.left);
+    const before = this.totalSpanning()
     this.ranges = [tempRanges[0]];
 
     for (let i = 1; i < tempRanges.length; ++i) {
       const { left, right } = tempRanges[i];
       if (left <= this.ranges[this.ranges.length - 1].right + 1) {
-        this.ranges[this.ranges.length - 1].right = left;
+        this.ranges[this.ranges.length - 1].right = Math.max(this.ranges[this.ranges.length - 1].right, right);
       } else {
         this.ranges.push({ left, right })
       }
