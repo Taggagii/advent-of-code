@@ -44,22 +44,62 @@ const parseLines = (lines) => {
   return commandLines;
 }
 
-const max = (values) => {
-  let maxValue = -Infinity;
-  for (const value of values) {
-    maxValue = Math.max(maxValue, value);
+class Ranges {
+  constructor() {
+    this.ranges = [];
   }
 
-  return maxValue
-}
+  addValue(value) {
+    for (let i = 0; i < this.ranges.length; ++i) {
+      const { left, right } = this.ranges[i];
 
-const min = (values) => {
-  let minValue = Infinity;
-  for (const value of values) {
-    minValue = Math.min(minValue, value);
+      if (left <= value && value <= right) { // already in range
+        return;
+      }
+
+      if (left - 1 === value) { 
+        this.ranges[i].left = value;
+        return;
+      }
+
+      if (right + 1 === value) { 
+        this.ranges[i].right = value;
+        return;
+      }
+
+      this.ranges.push({left: value, right: value});
+      return;
+    }
   }
 
-  return minValue
+  addRange(leftNew, rightNew) {
+    for (let i = 0; i < this.ranges.length; ++i) {
+      const { left, right } = this.ranges[i];
+
+      if ((left <= leftNew && leftNew <= right)) { // left is inside
+        this.ranges[i].right = Math.max(right, rightNew); 
+        return;
+      }
+
+      if ((left <= rightNew && rightNew <= right)) { // right is inside
+        this.ranges[i].left = Math.max(left, leftNew); 
+        return;
+      }
+
+      if (left - 1 === rightNew) { // new one is one left and touches
+        this.ranges[i].left = leftNew;
+        return 
+      }
+
+      if (right - 1 === leftNew) { // new one is on right and touches
+        this.ranges[i].right = rightNew;
+        return
+      }
+
+      this.ranges.push({ left: leftNew, right: rightNew });
+      return;
+    }
+  }
 }
 
 export const partTwo = (input) => {
@@ -73,72 +113,36 @@ export const partTwo = (input) => {
 
   let count = 0;
 
-  let current = new Set();
-  let next = new Set([2026]);
+  let currentRanges = new Ranges();
+  let nextRanges = new Ranges();
+  nextRanges.addValue(2026);
 
   // while (accsToFollow.length > 0) {
   for (let i = n - 1; i >= 0; --i) {
-    const LOGGING = (i === 102);
-    LOGGING && console.log(`Processing command: ${i} with ${next.size} many options`);
-    current = [...next].sort((a, b) => a - b);
-    next = new Set();
-    let aTaken = 0
-    let bTaken = 0
-    let noneTaken = 0
+    currentRanges = nextRanges;
+    nextRanges = new Ranges();
 
     const { inverse, conditionalFunction } = commands[i];
 
-    let aGroup = []
-    let bGroup = []
-    let bothGroup = []
-
-    for (const acc of current) {
+    for (const acc of currentRanges) {
 
       const a2 = acc;
       const b1a1 = inverse(a2);
       const b2a1 = a2;
 
       if (conditionalFunction()) { // no condition
-        next.add(b1a1)
+        nextRanges.addValue(b1a1)
       } else { // is a condition
 
         if (conditionalFunction(b1a1)) {
-          next.add(b1a1)
+          nextRanges.addValue(b1a1)
         } 
 
         if (!conditionalFunction(b2a1)) {
-          next.add(b2a1)
+          nextRanges.addValue(b2a1)
         }
-
-        if (conditionalFunction(b1a1) && !conditionalFunction(b2a1)) {
-          bothGroup.push(acc)
-        } else if (conditionalFunction(b1a1)) {
-          aGroup.push(acc);
-        } else if (!conditionalFunction(b2a1)) {
-          bGroup.push(acc);
-        }
-        
-
       }
-
     }
-
-    LOGGING && console.log(lines[i])
-    LOGGING && console.log("No condition:", noneTaken)
-    LOGGING && console.log("Branch 1:", aTaken)
-    LOGGING && console.log("Branch 2:", bTaken)
-    LOGGING && console.log(`Branch 1 was taken alone ${aGroup.length} many times in range [${min(aGroup)} to ${max(aGroup)}]`)
-    LOGGING && console.log(`Branch 2 was taken alone ${bGroup.length} many times in range [${min(bGroup)} to ${max(bGroup)}]`)
-    LOGGING && console.log(`Both branches were taken ${bothGroup.length} many times in range [${min(bothGroup)} to ${max(bothGroup)}]`)
-
-    LOGGING && console.log(aGroup.length);
-    LOGGING && console.log(bGroup.length);
-    LOGGING && console.log(bothGroup.length);
-    LOGGING && console.log(aGroup);
-    LOGGING && console.log(bGroup);
-    LOGGING && console.log(bothGroup);
-    LOGGING && console.log()
-
   }
 
     console.log({ count });
