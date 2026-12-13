@@ -260,13 +260,11 @@ class Ranges {
   push(left, right) {
     const name = "push"
 
-    const s = performance.now()
     this.ranges.push({
       left,
       right
     });
 
-    const e = performance.now()
   }
 }
 
@@ -339,6 +337,7 @@ export const partTwo = (input) => {
 
 
       }
+      currentRanges.ranges[r] = undefined;
     }
   }
 
