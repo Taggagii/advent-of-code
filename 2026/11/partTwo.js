@@ -46,55 +46,79 @@ const parseLines = (lines) => {
 
 class Ranges {
   constructor() {
-    this.ranges = [[-Infinity, Infinity]];
+    this.ranges = [[-Infinity, Infinity, 1]];
+  }
+
+  reduce() {
+    const countMapping = new Map();
+    for (const [left, right, count] of this.ranges) {
+      const key = `${left} ${right}`;
+      if (!countMapping.has(key)) {
+        countMapping.set(key, 0);
+      }
+
+      countMapping.set(key, countMapping.get(key) + count);
+    }
+
+    this.ranges = [];
+    for (const mapping of countMapping) {
+      const range = [...mapping[0].split(' ').map(Number), mapping[1]];
+      this.ranges.push(range);
+    }
   }
 
   countHowManyRangesContainThisValue(value) {
-    let count = 0;
-    for (const [left, right] of this.ranges) {
+    let total = 0;
+    for (const [left, right, count] of this.ranges) {
       if ((left <= value) && (value <= right)) {
-        count += 1;
+        total += count;
       }
     }
 
-    return count;
+    return total;
   }
 
   applyToEverythingInTheRangeList(operation) {
     const n = this.ranges.length;
+    const operationMap = (array) => {
+      return [...array.slice(0, 2).map(operation).sort((a, b) => a - b), array[2]]
+    }
+
     for (let i = 0; i < n; ++i) {
-      this.ranges[i] = this.ranges[i].map(operation).sort((a, b) => a - b);
+      this.ranges[i] = operationMap(this.ranges[i]);
     }
   }
+
 
   applyToRangesWithinNonInclusiveRangeWithInfinity(operation, value, direction) {
     const n = this.ranges.length;
     for (let i = 0; i < n; ++i) {
-      const [left, right] = this.ranges[i];
-      const operationMap = (array) => array.map(operation).sort((a, b) => a - b);
+      const [left, right, count] = this.ranges[i];
+      const operationMap = (array) => {
+        return [...array.slice(0, 2).map(operation).sort((a, b) => a - b), array[2]]
+      }
 
       // console.log(`Considering [${left}, ${right}] compared to ${value} direction: ${direction}`);
 
       // if our range bisects a range, we must split at that point
       if ((left < value) && (value < right)) {
         // console.log('case 1')
-        this.ranges.splice(i, 1);
         if (direction === 0) {
-          this.ranges[i] = (operationMap([left, value - 1]));
-          this.ranges.push([value, right]);
+          this.ranges[i] = (operationMap([left, value - 1, count]));
+          this.ranges.push([value, right, count]);
         } else if (direction === 1) {
-          this.ranges[i] = [left, value];
-          this.ranges.push(operationMap([value + 1, right]));
+          this.ranges[i] = [left, value, count];
+          this.ranges.push(operationMap([value + 1, right, count]));
         }
       } else if (left === value) {
         if (direction === 1 && value < right) {
-          this.ranges[i] = operationMap([value + 1, right]);
-          this.ranges.push([value, value]);
-        } 
+          this.ranges[i] = operationMap([value + 1, right, count]);
+          this.ranges.push([value, value, count]);
+        }
       } else if (right === value) {
         if (direction === 0 && value > left) {
-          this.ranges[i] = operationMap([left, value - 1]);
-          this.ranges.push([value, value]);
+          this.ranges[i] = operationMap([left, value - 1, count]);
+          this.ranges.push([value, value, count]);
         }
       } else if ((left <= value) && (right <= value) && (direction === 0)) {
         // console.log('case 3')
@@ -121,10 +145,11 @@ export const partTwo = (input) => {
   const ranges = new Ranges();
   for (let i = 0; i < commands.length; ++i) {
     const { operation, conditionalOp, conditionalB } = commands[i]
-    console.log('~'.repeat(process.stdout.columns))
-    console.log(i, lines[i])
-    console.log(ranges)
-    console.log(conditionalOp, conditionalB)
+    ranges.reduce();
+    // console.log('~'.repeat(process.stdout.columns))
+    // console.log(i, lines[i], ranges.ranges.length);
+    // console.log(ranges)
+    // console.log(conditionalOp, conditionalB)
     if (conditionalOp === undefined) { // no splitting, apply to all ranges
       ranges.applyToEverythingInTheRangeList(operation)
     } else {
