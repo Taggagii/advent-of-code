@@ -234,16 +234,22 @@ class Ranges {
 
     // console.log("Now", this.ranges)
   }
-  
+
   combine() {
     const name = "combine"
     const s = performance.now()
-    const tempRanges = this.ranges;
-    this.ranges = [];
+    const tempRanges = this.ranges.sort((a, b) => a.left - b.left);
+    this.ranges = [tempRanges[0]];
 
-    for (const {left, right} of tempRanges) {
-      this.addRange(left, right);
+    for (let i = 1; i < tempRanges.length; ++i) {
+      const { left, right } = tempRanges[i];
+      if (left <= this.ranges[this.ranges.length - 1].right + 1) {
+        this.ranges[this.ranges.length - 1].right = left;
+      } else {
+        this.ranges.push({ left, right })
+      }
     }
+
     const e = performance.now()
 
     times[name] = (times[name] ?? 0) + (e - s);
@@ -257,7 +263,7 @@ class Ranges {
       left,
       right
     });
-    
+
     const e = performance.now()
   }
 }
