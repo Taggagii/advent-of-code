@@ -1,9 +1,9 @@
-import { readInput } from "../../utils/input.js";
-import { runParts } from "../../utils/runParts.js";
+import Solution from "#tooling/helpers/solution";
 import { partOne } from "./partOne.js";
 import { partTwo } from "./partTwo.js";
 
-const pattern = readInput(import.meta.dirname).trim().split('');
+const solution = new Solution(import.meta.dirname);
+const pattern = solution.readInput().trim().split('');
 
 const mapping = {
   'r': 0,
@@ -14,4 +14,4 @@ const mapping = {
   'v': 5,
 };
 
-runParts(() => partOne(pattern, mapping), () => partTwo(pattern, mapping));
+solution.runParts(() => partOne(pattern, mapping), () => partTwo(pattern, mapping));

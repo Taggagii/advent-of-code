@@ -1,8 +1,8 @@
-import { readInput } from "../../utils/input.js";
-import { runParts } from "../../utils/runParts.js";
+import Solution from "#tooling/helpers/solution";
 import { partOne } from "./partOne.js";
 
-const input = readInput(import.meta.dirname).trim();
+const solution = new Solution(import.meta.dirname);
+const input = solution.readInput().trim();
 const ranges = input.split(',').map((range) => range.split('-'));
 
-runParts(() => partOne(ranges));
+solution.runParts(() => partOne(ranges));

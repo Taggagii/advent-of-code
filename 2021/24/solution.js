@@ -1,8 +1,8 @@
-import { readInput } from "../../utils/input.js";
-import { runParts } from "../../utils/runParts.js";
+import Solution from "#tooling/helpers/solution";
 import { partOne } from "./partOne.js";
 import { partTwo } from "./partTwo.js";
 
-const lines = readInput(import.meta.dirname).trim().split(/\r?\n/);
+const solution = new Solution(import.meta.dirname);
+const lines = solution.readInput().trim().split(/\r?\n/);
 
-runParts(() => partOne(lines), () => partTwo(lines));
+solution.runParts(() => partOne(lines), () => partTwo(lines));
