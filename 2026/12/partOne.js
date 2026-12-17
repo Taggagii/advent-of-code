@@ -2,17 +2,11 @@ const UP = 0b1000
 const DOWN = 0b0100
 const LEFT = 0b0010
 const RIGHT = 0b0001
-const Infinity32 = 0xffffffff;
 const SIDE_ARRAY_SIZE = (UP | DOWN | LEFT | RIGHT) + 1;
 
-const logging = {
-  all: false,
-  relationship: false,
-  simplification: false,
-  entry: false,
-};
+const logging = {};
 
-const sides = [RIGHT, UP, LEFT, DOWN];
+const sides = [RIGHT, DOWN, LEFT, UP];
 
 const getSideFromCoordinate = (x, y, n, m) => {
   // corners don't make sense, we don't handle those
@@ -24,7 +18,7 @@ const getSideFromCoordinate = (x, y, n, m) => {
 }
 
 const emptyNode = () => {
-  return new Uint32Array(SIDE_ARRAY_SIZE).fill(Infinity32);
+  return Array(SIDE_ARRAY_SIZE).fill(undefined);
 };
 
 const parseInput = (input) => {
@@ -57,7 +51,7 @@ const checkIfNodeConnectsInADirection = (node, relationship) => {
 
   for (let i = 0; i < node.length; ++i) {
     logging.relationship && console.log('Connection:', i.toString(2).padStart(4, '0'), Boolean(i & relationship), node[i])
-    if ((i & relationship) && node[i] !== Infinity32) {
+    if ((i & relationship) && node[i] !== undefined) {
       logging.relationship && console.log('Found')
       return true
     }
@@ -73,11 +67,11 @@ opposites[UP] = DOWN;
 opposites[DOWN] = UP;
 const OFFSETS = [
   [1, 0], // right
-  [0, 1], // up
+  [0, 1], // down
   [-1, 0], // left
-  [0, -1], // down
+  [0, -1], // up
 ];
-const hash = (x, y) => `${x} ${y}`;
+const hash = (x, y, entrySide) => `${x} ${y} ${entrySide}`;
 const getDistances = (sx, sy, startingEntrySide, graph, graphs, level) => {
   const findNormalizedForLetter = (letter) => {
     const normalized = graphs.get(String(letter)).levels.at(level - 1);
@@ -91,25 +85,26 @@ const getDistances = (sx, sy, startingEntrySide, graph, graphs, level) => {
   // console.log("Running funky bfs from", sx, sy)
 
   const distances = new Map();
-  distances.set(hash(sx, sy), 0);
+  distances.set(hash(sx, sy, startingEntrySide), 0n);
 
   const queue = [[sx, sy, startingEntrySide]];
   while (queue.length > 0) {
     // console.log(distances)
     const [x, y, entrySide] = queue.shift();
-    const key = hash(x, y);
+    const key = hash(x, y, entrySide);
     const distance = distances.get(key);
 
     for (let i = 0; i < OFFSETS.length; ++i) {
       const side = sides[i];
-      if (opposites[side] === entrySide) continue;
+      if (side === entrySide) continue;
 
       const [dx, dy] = OFFSETS[i];
       const [nx, ny] = [x + dx, y + dy];
+      const nextRoom = graph[ny]?.[nx];
+      const crossingDistance = findNormalizedForLetter(graph[y][x])[entrySide | side];
       if (
-        !graph?.[ny]?.[nx]
-        || findNormalizedForLetter(graph[y][x])[entrySide | side] === Infinity32
-        || !checkIfNodeConnectsInADirection(findNormalizedForLetter(graph[ny][nx]), opposites[side])
+        crossingDistance === undefined
+        || (nextRoom !== undefined && !checkIfNodeConnectsInADirection(findNormalizedForLetter(nextRoom), opposites[side]))
         // || !checkIfNodeConnectsInADirection(findNormalizedForLetter(graph[ny][nx]), side)
         // || !checkIfNodeConnectsInADirection(findNormalizedForLetter(graph[y][x]), opposites[side])
       ) {
@@ -122,23 +117,14 @@ const getDistances = (sx, sy, startingEntrySide, graph, graphs, level) => {
       // console.log(normalized?.[ny]?.[nx])
       // console.log(normalized?.[ny]?.[nx]?.every((element) => element === Infinity32))
 
-      const newKey = hash(nx, ny);
-      const newDistance = distance + findNormalizedForLetter(graph[y][x])[entrySide | side];
-      if (newDistance >= Infinity32) {
-        console.log(distances)
-        console.log("Connecting", graph[ny][nx], "to", graph[y][x], "on", side.toString(2).padStart(4, '0'));
-        console.log(findNormalizedForLetter(graph[ny][nx]))
-        console.log(findNormalizedForLetter(graph[y][x]))
-        console.log((entrySide | side).toString(2).padStart(4, '0'))
-        console.log(entrySide | side)
-        console.log(findNormalizedForLetter(graph[y][x])[entrySide | side])
-        console.log(graph[y][x])
-        throw new Error("you're adding inf to something")
-      }
+      const newKey = hash(nx, ny, opposites[side]);
+      const newDistance = distance + crossingDistance;
 
       if (!distances.has(newKey) || distances.get(newKey) > newDistance) {
         distances.set(newKey, newDistance);
-        queue.push([nx, ny, opposites[side]]);
+        if (nextRoom !== undefined) {
+          queue.push([nx, ny, opposites[side]]);
+        }
       }
     }
   }
@@ -176,7 +162,7 @@ const simplifyIntoNode = (graph, graphs, level) => {
     y = ny;
 
     logging.simplification && console.log("Getting distance for:", x, y)
-      const side = getSideFromCoordinate(x, y, n, m);
+    const side = getSideFromCoordinate(x, y, n, m);
     const distances = getDistances(x, y, side, graph, graphs, level);
     if (distances) {
       if (x !== Math.floor(n / 2) && y !== Math.floor(m / 2)) {
@@ -199,8 +185,12 @@ const simplifyIntoNode = (graph, graphs, level) => {
         continue;
       }
 
-      const distanceAToB = distancesA.get(hash(bx, by));
-      const distanceBToA = distancesB.get(hash(ax, ay));
+      const [adx, ady] = OFFSETS[i];
+      const [bdx, bdy] = OFFSETS[ii];
+      const outsideA = hash(ax + adx, ay + ady, opposites[sides[i]]);
+      const outsideB = hash(bx + bdx, by + bdy, opposites[sides[ii]]);
+      const distanceAToB = distancesA.get(outsideB);
+      const distanceBToA = distancesB.get(outsideA);
 
       logging.combine && console.log()
       logging.combine && console.log(`From ${ax} ${ay} the distances are`);
@@ -237,8 +227,8 @@ const simplifyIntoNode = (graph, graphs, level) => {
 const solveLatestLevel = (graphs, graphSource, level) => {
   graphs.keys().forEach((letter) => {
     if (['#', '.'].includes(letter)) return;
-    console.log("simplifying", letter);
-    console.log(graphs.get(letter)[graphSource])
+    logging.simplify && console.log("simplifying", letter);
+    logging.simplify && console.log(graphs.get(letter)[graphSource])
     const node = simplifyIntoNode(graphs.get(letter)[graphSource], graphs, level);
     // console.log(node)
     graphs.get(letter).levels.push(node)
@@ -255,17 +245,20 @@ const solveLatestLevel = (graphs, graphSource, level) => {
 export const partOne = (input) => {
   const graphs = parseInput(input);
   graphs.set('#', { levels: [emptyNode()] });
-  graphs.set('.', { levels: [emptyNode().fill(1)] });
+  graphs.set('.', { levels: [emptyNode().fill(1n)] });
   solveLatestLevel(graphs, 'mundane', 1);
-  console.log('O'.repeat(process.stdout.columns))
+  logging.splits && console.log('O'.repeat(process.stdout.columns))
   // logging.simplification = true;
   // logging.relationship = true;
-  logging.entry = true;
-  logging.combine = true;
-  solveLatestLevel(graphs, 'recursive', 1);
-  graphs.forEach((graph) => {
-    console.log(graph.levels.at(-1));
-  })
-  // solveLatestLevel(graphs, 'recursive', 8);
+  // logging.entry = true;
+  // logging.combine = true;
+  for (let step = 1; step <= 9; ++step) {
+    solveLatestLevel(graphs, 'recursive', step);
+  }
 
+  const distance = graphs.get('T').levels.at(-1)[LEFT | RIGHT];
+  if (distance === undefined) {
+    throw new Error("You did something wrong no path found for T");
+  }
+  return distance - BigInt(1);
 };
