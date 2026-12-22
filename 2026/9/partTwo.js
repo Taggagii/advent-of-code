@@ -68,31 +68,20 @@ const checkIfGridIsComplete = (grid) => {
   return true;
 };
 
-const checkIfHamiltonianPath = (grid) => {
-  const n = grid.length;
+const checkIfHamiltonianPath = (grid, requiredNodesToTouch, start = [0, 0], seen = new Set()) => {
   const m = grid[0].length;
-  let position = [0, 0];
+  let position = start;
   let directionToIgnore = 'up';
-
-  const visited = new Set();
-  let requiredNodesToTouch = n * m;
-  for (let y = 0; y < n; ++y) {
-    for (let x = 0; x < m; ++x) {
-      const { up, down, left, right } = grid[y][x];
-      if (
-        up === false &&
-        down === false &&
-        left === false &&
-        right === false
-      ) {
-        requiredNodesToTouch--;
-      }
-    }
-  }
-
+  let length = 0;
 
   while (true) {
     const [x, y] = position;
+    const key = hash(x, y, m);
+    if (seen.has(key)) {
+      return undefined;
+    }
+    seen.add(key);
+    ++length;
     const node = grid.lookup(x, y);
     if (node === undefined) {
       return false;
@@ -102,77 +91,92 @@ const checkIfHamiltonianPath = (grid) => {
       const [side, opposite, dx, dy] = sidesAndOpposites[s];
       if (side !== directionToIgnore && node[side]) {
         const [nx, ny] = [x + dx, y + dy];
-        const newKey = hash(nx, ny, m);
-
-        if (visited.has(newKey)) {
-          return false;
+        if (nx < 0 || nx >= m || ny < 0 || ny >= grid.length ||
+            grid.lookup(nx, ny)[opposite] !== true) {
+          return undefined;
         }
 
-        visited.add(newKey);
         position = [nx, ny];
         directionToIgnore = opposite;
         break;
       }
     }
 
-    if (position[0] === 0 && position[1] === 0) {
-      return (visited.size === requiredNodesToTouch);
+    if (position[0] === x && position[1] === y) {
+      return undefined;
+    }
+    if (position[0] === start[0] && position[1] === start[1]) {
+      return length === requiredNodesToTouch;
     }
   }
 }
 
 
-const addImpliedConnections = (grid) => {
-  const n = grid.length;
-  const m = grid[0].length;
+const addImpliedConnections = (grid, start) => {
+  const stack = [];
+  if (start === undefined) {
+    for (let y = grid.length; y >= -1; --y) {
+      for (let x = grid[0].length; x >= -1; --x) {
+        stack.push([x, y]);
+      }
+    }
+  } else {
+    stack.push(start);
+  }
 
-  let updated = false;
-  do {
-    updated = false;
-    for (let y = -1; y < n + 1; ++y) {
-      for (let x = -1; x < m + 1; ++x) {
-        const node = grid.lookup(x, y);
+  while (stack.length > 0) {
+    const [x, y] = stack.pop();
+    const node = grid.lookup(x, y);
 
-        const knownSides = [0, 0]
-        for (let s = 0; s < sidesAndOpposites.length; ++s) {
-          const [side, opposite, dx, dy] = sidesAndOpposites[s];
-          const [nx, ny] = [x + dx, y + dy];
+    const knownSides = [0, 0];
+    for (let s = 0; s < sidesAndOpposites.length; ++s) {
+      const [side, opposite, dx, dy] = sidesAndOpposites[s];
+      const [nx, ny] = [x + dx, y + dy];
 
-          if (node === undefined) {
-            updated |= grid.update(nx, ny, opposite, false); // updates elements touching walls
-          } else if (node[side] !== undefined) {
-            knownSides[Number(node[side])]++;
-            updated |= grid.update(nx, ny, opposite, node[side]);
-          }
+      if (node === undefined) {
+        if (grid.update(nx, ny, opposite, false)) {
+          stack.push([nx, ny]);
         }
-
-        if (
-          knownSides[1] > 2 || // more than 2 trues
-          knownSides[0] === 3 // exactly 3 falses is impossible (handles ignoring obstructions)
-        ) { // constraints aren't satisfied
+      } else if (node[side] !== undefined) {
+        const neighbor = grid.lookup(nx, ny);
+        if (neighbor !== undefined && neighbor[opposite] !== undefined && neighbor[opposite] !== node[side]) {
           return false;
         }
-
-        let updatedUndefinedSidesTo = undefined;
-        if (knownSides[0] === 2) { // 2 falses are known
-          updatedUndefinedSidesTo = true;
-        } else if (knownSides[1] === 2) { // 2 trues are known
-          updatedUndefinedSidesTo = false;
-        }
-
-        if (knownSides[0] === 2 && knownSides[1] === 2) updatedUndefinedSidesTo = undefined;
-
-        if (updatedUndefinedSidesTo !== undefined) {
-          sidesAndOpposites.forEach((info) => {
-            const side = info[0];
-            if (node[side] === undefined) {
-              grid.update(x, y, side, updatedUndefinedSidesTo)
-            }
-          });
+        knownSides[Number(node[side])]++;
+        if (grid.update(nx, ny, opposite, node[side])) {
+          stack.push([nx, ny]);
         }
       }
     }
-  } while (updated);
+
+    if (
+      knownSides[1] > 2 || // more than 2 trues
+      knownSides[0] === 3 // exactly 3 falses is impossible (handles ignoring obstructions)
+    ) {
+      return false;
+    }
+
+    let updatedUndefinedSidesTo = undefined;
+    if (knownSides[0] === 2) {
+      updatedUndefinedSidesTo = true;
+    } else if (knownSides[1] === 2) {
+      updatedUndefinedSidesTo = false;
+    }
+
+    if (knownSides[0] === 2 && knownSides[1] === 2) {
+      updatedUndefinedSidesTo = undefined;
+    }
+
+    if (updatedUndefinedSidesTo !== undefined) {
+      sidesAndOpposites.forEach((info) => {
+        const side = info[0];
+        if (node[side] === undefined) {
+          grid.update(x, y, side, updatedUndefinedSidesTo);
+        }
+      });
+      stack.push([x, y]);
+    }
+  }
 
   return true;
 };
@@ -188,8 +192,15 @@ const solveWithGuessing = (grid) => {
   */
   const n = grid.length;
   const m = grid[0].length;
-  const encodeGuess = (x, y, side, value) => `${x} ${y} ${side} ${value}`;
-  const failedGuesses = new Set();
+  let requiredNodesToTouch = n * m;
+  for (let y = 0; y < n; ++y) {
+    for (let x = 0; x < m; ++x) {
+      const { up, down, left, right } = grid[y][x];
+      if (up === false && down === false && left === false && right === false) {
+        --requiredNodesToTouch;
+      }
+    }
+  }
 
   const findGuess = () => {
     for (let y = 0; y < n; ++y) {
@@ -197,65 +208,54 @@ const solveWithGuessing = (grid) => {
         const node = grid.lookup(x, y);
         for (let s = 0; s < sidesAndOpposites.length; ++s) {
           const side = sidesAndOpposites[s][0];
-          if (node[side] === undefined && !failedGuesses.has(encodeGuess(x, y, side, false))) {
+          if (node[side] === undefined) {
             return [x, y, side];
           }
         }
       }
     }
     return false;
-  }
+  };
 
-  const guesses = []
-
+  const guesses = [];
+  let start;
+  let checkpoint = 0;
   while (true) {
-    const valid = addImpliedConnections(grid);
-    if (checkIfGridIsComplete(grid)) {
-      if (checkIfHamiltonianPath(grid)) {
-        break;
+    let valid = addImpliedConnections(grid, start);
+    // A new short loop must contain a connection added since the checkpoint.
+    const seen = new Set();
+    for (let i = checkpoint; valid && i < grid.journal.length; ++i) {
+      const [x, y, side] = grid.journal[i];
+      if (grid.lookup(x, y)[side] === true) {
+        valid = checkIfHamiltonianPath(grid, requiredNodesToTouch, [x, y], seen) !== false;
       }
     }
 
-    if (!valid || !findGuess()) {
-      while (guesses.length > 0) {
-        const [checkpoint, gx, gy, gSide, gValue] = guesses.pop();
-        if (gValue) { // already tried both
-          continue;
-        }
-
-        failedGuesses.add(encodeGuess(gx, gy, gSide, gValue));
-        grid.resetTo(checkpoint);
-        if (findGuess()) {
-          guesses.push([checkpoint, gx, gy, gSide, true]);
-          break;
-        }
-      }
-    } else {
+    if (valid) {
       const guess = findGuess();
-      if (!guess) {
-        console.log()
-        console.log(grid.toString())
-        throw new Error("There is no guess to fill in valid setup")
+      if (guess) {
+        checkpoint = grid.getCheckpoint();
+        guesses.push([checkpoint, guess]);
+        const [x, y, side] = guess;
+        grid.update(x, y, side, false);
+        start = [x, y];
+        continue;
       }
-      const checkpoint = grid.getCheckpoint();
-      const [gx, gy, gSide] = guess;
-      guesses.push([checkpoint, gx, gy, gSide, false]);
+      if (checkIfGridIsComplete(grid) && checkIfHamiltonianPath(grid, requiredNodesToTouch)) {
+        return;
+      }
+    }
+    if (guesses.length === 0) {
+      throw new Error("No loop covers the grid");
     }
 
-    if (guesses.length === 0) { // todo: maybe can combine this with above
-      const guess = findGuess();
-      if (!guess) {
-        console.log()
-        console.log(grid.toString())
-        throw new Error("There is no guess to fill in guesses empty")
-      }
-      const [gx, gy, gSide] = guess;
-      guesses.push([-1, gx, gy, gSide, false]);
-    }
+    const [previous, next] = guesses.pop();
+    const [x, y, side] = next;
 
-    const [checkpoint, gx, gy, gSide, guessedValue] = guesses.at(-1);
+    checkpoint = previous;
     grid.resetTo(checkpoint);
-    grid.update(gx, gy, gSide, guessedValue);
+    grid.update(x, y, side, true);
+    start = [x, y];
   }
 }
 
@@ -276,26 +276,20 @@ export const partTwo = (input) => {
   grid.journal = [];
 
   grid.lookup = (x, y) => {
+    const node = grid[y]?.[x];
+    if (node === undefined) {
+      return undefined;
+    }
     const m = grid[0].length;
     const key = hash(x, y, m);
     if (grid.changes.has(key)) {
       return grid.changes.get(key);
-    }
-    const node = grid?.[y]?.[x];
-    if (node === undefined) {
-      return node;
     }
     return { ...node };
   };
 
   grid.getCheckpoint = () => grid.journal.length;
   grid.resetTo = (index) => {
-    if (index === -1) {
-      grid.changes = new Map();
-      grid.journal = [];
-      return;
-    }
-
     while (grid.journal.length > index) {
       const m = grid[0].length;
       const [x, y, side, value] = grid.journal.pop()
@@ -338,10 +332,10 @@ export const partTwo = (input) => {
     const m = grid[0].length;
     const key = hash(x, y, m);
     let current = grid.lookup(x, y);
-    grid.journal.push([x, y, side, current[side]]); // key, side, old
     if (current[side] === value) {
       return false; // didn't actually update anything
     }
+    grid.journal.push([x, y, side, current[side]]); // key, side, old
 
     current[side] = value;
     grid.changes.set(key, current);
