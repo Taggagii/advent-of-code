@@ -115,7 +115,7 @@ const countTruesFalses = (data) => {
   return [trues, falses];
 }
 
-const cost = (x, y, grid) => {
+export const cost = (x, y, grid) => {
   const { base } = typeToData[symbolFromData(grid[y][x])];
   if (base === undefined) {
     return 0;

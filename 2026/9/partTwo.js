@@ -1,17 +1,19 @@
-const LOG = false;
-const line = (character) => {
-  console.log(character.repeat(process.stdout.columns))
-}
 
+/*
+Three states:
+  - true -> connects
+  - false -> doesn't connect
+  - undefined -> we don't know yet
+*/
 const typeToData = {
-  "|": {up: true, down: true, base: 2},
-  "-": {left: true, right: true, base: 3},
-  "F": {right: true, down: true, base: 5},
-  "7": {left: true, down: true, base: 7},
-  "J": {up: true, left: true, base: 13},
-  "L": {up: true, right: true, base: 11},
-  "#": {obstruction: true},
-  ".": {visited: false, up: undefined, down: undefined, right: undefined, left: undefined},
+  "|": { up: true, down: true, base: 2 },
+  "-": { left: true, right: true, base: 3 },
+  "F": { right: true, down: true, base: 5 },
+  "7": { left: true, down: true, base: 7 },
+  "J": { up: true, left: true, base: 13 },
+  "L": { up: true, right: true, base: 11 },
+  "#": {},
+  ".": { solved: false, up: undefined, down: undefined, right: undefined, left: undefined },
   "": {},
 };
 
@@ -21,20 +23,12 @@ const objectFromType = (type) => {
     left: false,
     up: false,
     down: false,
-    visited: true,
-    obstruction: false,
+    solved: true,
     ...typeToData[type],
   };
 
   return object
 }
-
-const directionToDiff = {
-  right: [1, 0, "left"],
-  left: [-1, 0, "right"],
-  up: [0, -1, "down"],
-  down: [0, 1, "up"],
-};
 
 const parseGrid = (input) => {
   const values = input
@@ -42,86 +36,231 @@ const parseGrid = (input) => {
     .split(/\r?\n/)
     .map((row) => {
       return row.split('').map((type) => {
-        // LOG && console.log(type, typeToData[type])
         return objectFromType(type);
       })
     })
 
-  // values.forEach((row) => {
-  //   LOG && console.log(row)
-  // })
-
-
   return values;
-
 };
 
-const symbolFromData = (data) => {
-  const {up, down, left, right, obstruction, visited} = data;
+const hash = (x, y, m) => (x + (y * m));
+const sidesAndOpposites = [
+  ['right', 'left', 1, 0],
+  ['left', 'right', -1, 0],
+  ['up', 'down', 0, -1],
+  ['down', 'up', 0, 1],
+];
 
-  if (obstruction) {
-    return '#';
-  }
+const checkIfGridIsComplete = (grid) => {
+  // for now just check if every element has every side
+  const n = grid.length;
+  const m = grid[0].length;
 
-  if (!visited) {
-    return '.';
-  }
-
-  if (up) {
-    if (left) {
-      return "J";
-    } else if (right) {
-      return "L";
-    } else if (down) { 
-      return "|";
+  for (let y = 0; y < n; ++y) {
+    for (let x = 0; x < m; ++x) {
+      const { up, down, left, right } = grid.lookup(x, y);
+      if ([up, down, left, right].includes(undefined)) {
+        return false;
+      }
     }
   }
 
-  if (down) {
-    if (left) {
-      return "7";
-    } else if (right) {
-      return "F";
+  return true;
+};
+
+const checkIfHamiltonianPath = (grid) => {
+  const n = grid.length;
+  const m = grid[0].length;
+  let position = [0, 0];
+  let directionToIgnore = 'up';
+
+  const visited = new Set();
+  let requiredNodesToTouch = n * m;
+  for (let y = 0; y < n; ++y) {
+    for (let x = 0; x < m; ++x) {
+      const { up, down, left, right } = grid[y][x];
+      if (
+        up === false &&
+        down === false &&
+        left === false &&
+        right === false
+      ) {
+        requiredNodesToTouch--;
+      }
     }
   }
 
-  if (left && right) {
-    return '-';
+
+  while (true) {
+    const [x, y] = position;
+    const node = grid.lookup(x, y);
+    if (node === undefined) {
+      return false;
+    }
+
+    for (let s = 0; s < sidesAndOpposites.length; ++s) {
+      const [side, opposite, dx, dy] = sidesAndOpposites[s];
+      if (side !== directionToIgnore && node[side]) {
+        const [nx, ny] = [x + dx, y + dy];
+        const newKey = hash(nx, ny, m);
+
+        if (visited.has(newKey)) {
+          return false;
+        }
+
+        visited.add(newKey);
+        position = [nx, ny];
+        directionToIgnore = opposite;
+        break;
+      }
+    }
+
+    if (position[0] === 0 && position[1] === 0) {
+      return (visited.size === requiredNodesToTouch);
+    }
+  }
+}
+
+
+const addImpliedConnections = (grid) => {
+  const n = grid.length;
+  const m = grid[0].length;
+
+  let updated = false;
+  do {
+    updated = false;
+    for (let y = -1; y < n + 1; ++y) {
+      for (let x = -1; x < m + 1; ++x) {
+        const node = grid.lookup(x, y);
+
+        const knownSides = [0, 0]
+        for (let s = 0; s < sidesAndOpposites.length; ++s) {
+          const [side, opposite, dx, dy] = sidesAndOpposites[s];
+          const [nx, ny] = [x + dx, y + dy];
+
+          if (node === undefined) {
+            updated |= grid.update(nx, ny, opposite, false); // updates elements touching walls
+          } else if (node[side] !== undefined) {
+            knownSides[Number(node[side])]++;
+            updated |= grid.update(nx, ny, opposite, node[side]);
+          }
+        }
+
+        if (
+          knownSides[1] > 2 || // more than 2 trues
+          knownSides[0] === 3 // exactly 3 falses is impossible (handles ignoring obstructions)
+        ) { // constraints aren't satisfied
+          return false;
+        }
+
+        let updatedUndefinedSidesTo = undefined;
+        if (knownSides[0] === 2) { // 2 falses are known
+          updatedUndefinedSidesTo = true;
+        } else if (knownSides[1] === 2) { // 2 trues are known
+          updatedUndefinedSidesTo = false;
+        }
+
+        if (knownSides[0] === 2 && knownSides[1] === 2) updatedUndefinedSidesTo = undefined;
+
+        if (updatedUndefinedSidesTo !== undefined) {
+          sidesAndOpposites.forEach((info) => {
+            const side = info[0];
+            if (node[side] === undefined) {
+              grid.update(x, y, side, updatedUndefinedSidesTo)
+            }
+          });
+        }
+      }
+    }
+  } while (updated);
+
+  return true;
+};
+
+const solveWithGuessing = (grid) => {
+  /* 
+  - constraints: 
+    - 2 known connections
+    - exactly 2 can be true
+    - exactly 2 can be false
+  - End early if any of these constraints ends up false
+  - Do as much as you can without guessing
+  */
+  const n = grid.length;
+  const m = grid[0].length;
+  const encodeGuess = (x, y, side, value) => `${x} ${y} ${side} ${value}`;
+  const failedGuesses = new Set();
+
+  const findGuess = () => {
+    for (let y = 0; y < n; ++y) {
+      for (let x = 0; x < m; ++x) {
+        const node = grid.lookup(x, y);
+        for (let s = 0; s < sidesAndOpposites.length; ++s) {
+          const side = sidesAndOpposites[s][0];
+          if (node[side] === undefined && !failedGuesses.has(encodeGuess(x, y, side, false))) {
+            return [x, y, side];
+          }
+        }
+      }
+    }
+    return false;
   }
 
-  // LOG && console.log(data)
-  // throw new Error("shit")
-  return ' ';
-}
+  const guesses = []
 
-const gridToString = (grid) => {
-  return grid.map((row) => {
-    return row.map((data) => symbolFromData(data)).join('')
-  }).join('\n')
-}
-
-const isNewObstruction = (data) => {
-  return data.visited && Object.keys(directionToDiff).reduce((falses, direction) => falses + Number(data[direction] === false), 0) > 2;
-}
-
-const countTruesFalses = (data) => {
-  let trues = 0;
-  let falses = 0;
-  Object.keys(directionToDiff).forEach((direction) => {
-    if (data[direction] === true) {
-      trues += 1;
+  while (true) {
+    const valid = addImpliedConnections(grid);
+    if (checkIfGridIsComplete(grid)) {
+      if (checkIfHamiltonianPath(grid)) {
+        break;
+      }
     }
 
-    if (data[direction] === false) {
-      falses += 1;
-    }
-  });
+    if (!valid || !findGuess()) {
+      while (guesses.length > 0) {
+        const [checkpoint, gx, gy, gSide, gValue] = guesses.pop();
+        if (gValue) { // already tried both
+          continue;
+        }
 
-  return [trues, falses];
+        failedGuesses.add(encodeGuess(gx, gy, gSide, gValue));
+        grid.resetTo(checkpoint);
+        if (findGuess()) {
+          guesses.push([checkpoint, gx, gy, gSide, true]);
+          break;
+        }
+      }
+    } else {
+      const guess = findGuess();
+      if (!guess) {
+        console.log()
+        console.log(grid.toString())
+        throw new Error("There is no guess to fill in valid setup")
+      }
+      const checkpoint = grid.getCheckpoint();
+      const [gx, gy, gSide] = guess;
+      guesses.push([checkpoint, gx, gy, gSide, false]);
+    }
+
+    if (guesses.length === 0) { // todo: maybe can combine this with above
+      const guess = findGuess();
+      if (!guess) {
+        console.log()
+        console.log(grid.toString())
+        throw new Error("There is no guess to fill in guesses empty")
+      }
+      const [gx, gy, gSide] = guess;
+      guesses.push([-1, gx, gy, gSide, false]);
+    }
+
+    const [checkpoint, gx, gy, gSide, guessedValue] = guesses.at(-1);
+    grid.resetTo(checkpoint);
+    grid.update(gx, gy, gSide, guessedValue);
+  }
 }
 
-const cost = (x, y, grid) => {
-  const { base } = typeToData[symbolFromData(grid[y][x])];
+const cost = (x, y, character) => {
+  const { base } = typeToData[character];
   if (base === undefined) {
     return 0;
   }
@@ -131,257 +270,97 @@ const cost = (x, y, grid) => {
   return output
 }
 
-const unhashCoord = (key, m) => {
-  return [key % m, Math.floor(key / m)]
-}
-
-const applyPatches = (grid, patches) => {
-  const m = grid[0].length;
-
-  patches.forEach((cell, key) => {
-    const [x, y] = unhashCoord(key, m);
-    grid[y][x] = cell;
-  });
-
-  return grid;
-}
-
-const easySolveGrid = (grid, patches) => {
-  const n = grid.length;
-  const m = grid[0].length;
-  const newPatches = new Map(patches);
-
-  const hashCoord = (x, y) => {
-    return x + y * m
-  }
-
-  const get = (x, y, patches) => {
-    const key = hashCoord(x, y);
-    if (patches.has(key)) {
-      return patches.get(key)
-    }
-
-    return grid?.[y]?.[x];
-  }
-
-  while (true) {
-    let discovered = false
-    for (let y = 0; y < n; ++y) {
-      for (let x = 0; x < m; ++x) {
-        if (get(x, y, newPatches).visited) {
-          continue;
-        }
-
-        const cell = { ...get(x, y, newPatches) };
-
-        Object.keys(directionToDiff).forEach((direction) => {
-          const [dx, dy, opposite] = directionToDiff[direction];
-          const [ox, oy] = [x + dx, y + dy];
-          if (get(ox, oy, newPatches)?.visited === false) {
-            return;
-          }
-
-          if (ox < 0 || ox >= m || oy < 0 || oy >= n || get(ox, oy, newPatches).obstruction) {
-            cell[direction] = false;
-          } else {
-            cell[direction] = get(ox, oy, newPatches)[opposite];
-          }
-        });
-
-        const counts = countTruesFalses(cell)
-
-        if (counts.includes(2)) {
-          Object.keys(directionToDiff).forEach((direction) => {
-            if (cell[direction] === undefined) {
-              cell[direction] = (counts.findIndex((e) => e === 2) === 1);
-            }
-          })
-
-          discovered = true;
-          cell.visited = true;
-        }
-
-        newPatches.set(hashCoord(x, y), cell);
-      }
-    }
-
-    if (!discovered) {
-      break;
-    }
-  }
-
-  return newPatches;
-}
-
-
-const solveFromPath = (grid) => {
-
-  const LOGPATH = true;
-  // the top left corner has to be solveable (unless it's obstructed which it's not for me) so i'll start there
-  const start = [0, 0];
-  const n = grid.length;
-  const m = grid[0].length;
-  // const gridsWeveSeen = new Set();
-
-
-  let countHash = 0;
-  for (let ay = 0; ay < n; ay++) {
-    for (let ax = 0; ax < m; ++ax) {
-      if (grid[ay][ax].obstruction) {
-        countHash += 1
-      }
-    }
-  }
-
-
-  // we can then follow the path, and do backtracking
-  const stack = [
-    {
-      patches: new Map(),
-      length: 0,
-      currentLocation: start,
-      directionWeCameFrom: null,
-    },
-  ];
-
-  const hashCoord = (x, y) => {
-    return x + y * m
-  }
-
-  const get = (x, y, patches) => {
-    const key = hashCoord(x, y);
-    if (patches.has(key)) {
-      return patches.get(key)
-    }
-
-    return grid?.[y]?.[x];
-  }
-
-  const startTime = performance.now()
-  // let resetTime = 0;
-  // let patchTime = 0;
-  let timeCycle = performance.now();
-  while (stack.length > 0) {
-    const { patches, length, currentLocation, directionWeCameFrom } = stack.pop();
-    // const totalTime = (performance.now() - startTime)
-    // const timeSinceLog = (performance.now() - timeCycle);
-    // if (timeSinceLog > 1000) {  
-    //   console.log(`${Math.round((timeGetting / totalTime) * 100)}% of time on getting item`);
-    //   timeCycle = performance.now();
-    // }
-
-    const [x, y] = currentLocation;
-
-    if (x === start[0] && y === start[1] && length !== 0) {
-      if (length === (n * m - countHash)) {
-        LOGPATH && console.log("Found solution")
-
-        return patches
-      }
-
-      continue;
-    }
-
-    let badGrid = false;
-    const directions = Object.keys(directionToDiff);
-    for (let d = 0; d < directions.length; ++d) {
-      const direction = directions[d];
-      if (direction === directionWeCameFrom) { 
-        continue;
-      }
-
-      if (get(x, y, patches)[direction]) { // can move in this direction
-        const [dx, dy, directionOpposite] = directionToDiff[direction];
-        const [ox, oy] = [x + dx, y + dy];
-
-        if (!get(ox, oy, patches) || get(ox, oy, patches)[directionOpposite] === false) { // if out of grid or explictly not allowed then bad grid
-          badGrid = true;
-          break;
-        }
-
-        if (!get(ox, oy, patches).visited) { // if not hard set
-          for (let od = 0; od < directions.length; ++od) {
-            const direction2 = directions[od];
-            if (direction2 !== directionOpposite) {
-              const [dx2, dy2, opposite2] = directionToDiff[direction2];
-              const [ox2, oy2] = [ox + dx2, oy + dy2];
-
-              if ((get(ox2, oy2, patches) && (get(ox2, oy2, patches)[opposite2] === true || get(ox2, oy2, patches)[opposite2] === undefined))) {
-
-                const newPatches = new Map(patches);
-                newPatches.set(hashCoord(ox, oy), {
-                  ...objectFromType(""),
-                  visited: true,
-                  [direction2]: true,
-                  [directionOpposite]: true,
-                });
-
-                stack.push({
-                  patches: easySolveGrid(grid, newPatches),
-                  length: length + 1,
-                  currentLocation: [ox, oy],
-                  directionWeCameFrom: directionOpposite,
-                })
-              } 
-            }
-          }
-          continue;
-        } else { 
-          stack.push({
-            patches,
-            length: length + 1,
-            currentLocation: [ox, oy],
-            directionWeCameFrom: directionOpposite,
-          });
-        }
-
-        break;
-      }
-    }
-
-    if (badGrid) {
-      continue;
-    }
-  }
-
-  return grid; // todo : update this
-} 
-
 export const partTwo = (input) => {
   let grid = parseGrid(input);
-  console.log(input)
+  grid.changes = new Map();
+  grid.journal = [];
 
-  const patches = easySolveGrid(grid, new Map());
-  grid = applyPatches(grid, patches);
+  grid.lookup = (x, y) => {
+    const m = grid[0].length;
+    const key = hash(x, y, m);
+    if (grid.changes.has(key)) {
+      return grid.changes.get(key);
+    }
+    const node = grid?.[y]?.[x];
+    if (node === undefined) {
+      return node;
+    }
+    return { ...node };
+  };
 
-  console.log("tesitng tghing")
-  // console.log(gridToString(grid))
+  grid.getCheckpoint = () => grid.journal.length;
+  grid.resetTo = (index) => {
+    if (index === -1) {
+      grid.changes = new Map();
+      grid.journal = [];
+      return;
+    }
+
+    while (grid.journal.length > index) {
+      const m = grid[0].length;
+      const [x, y, side, value] = grid.journal.pop()
+      const key = hash(x, y, m);
+      const current = grid.lookup(x, y)
+
+      current[side] = value;
+      grid.changes.set(key, current);
+    }
+  };
+
+
+  grid.lookupCharacter = (x, y) => {
+    const { up, down, left, right } = grid.lookup(x, y);
+    if ([up, down, left, right].includes(undefined)) return '.'
+    if (up && down) return '|';
+    if (left && right) return '-';
+    if (right && down) return 'F';
+    if (left && down) return '7';
+    if (up && left) return 'J';
+    if (up && right) return 'L';
+    return '#';
+  }
+
+  grid.toString = () => {
+    return grid
+      .map((row, y) => {
+        return row
+          .map((_, x) => {
+            return grid.lookupCharacter(x, y);
+          })
+          .join('')
+      })
+      .join('\n');
+  }
+
+  grid.update = (x, y, side, value) => {
+    if (grid?.[y]?.[x] === undefined) return;
+
+    const m = grid[0].length;
+    const key = hash(x, y, m);
+    let current = grid.lookup(x, y);
+    grid.journal.push([x, y, side, current[side]]); // key, side, old
+    if (current[side] === value) {
+      return false; // didn't actually update anything
+    }
+
+    current[side] = value;
+    grid.changes.set(key, current);
+    return true;
+  };
+
+  console.log(grid.toString())
+  solveWithGuessing(grid);
+  console.log(grid.toString())
+
   const n = grid.length;
   const m = grid[0].length;
-  // for (let y = 0; y < n; ++y) {
-  //   for (let x = 0; x < m; ++x) {
-  //     grid[y][x] = objectFromType(symbolFromData(grid[y][x]));
-  //   }
-  // }
-  //
-
-  console.log(gridToString(grid))
-
-  console.log("tesitng tghing")
-  const pathSolvedPatches = solveFromPath(grid);
-  applyPatches(grid, pathSolvedPatches)
-
-
-  console.log(gridToString(grid))
 
   let totalCost = 0;
   for (let y = 0; y < n; ++y) {
     for (let x = 0; x < m; ++x) {
-      totalCost += cost(x, y, grid);
+      totalCost += cost(x, y, grid.lookupCharacter(x, y));
     }
   }
-
-  console.log({ totalCost });
 
   return totalCost;
 };
